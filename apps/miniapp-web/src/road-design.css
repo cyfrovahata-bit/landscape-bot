@@ -190,7 +190,7 @@
 
 [data-design="new"] .road-picker :is(.road-person-role, .road-car-plate) {
   display: block;
-  color: var(--design-muted);
+  color: var(--design-caption);
   font-size: 12px;
 }
 
@@ -229,11 +229,23 @@
 }
 
 [data-design="new"] .road-picker .work-picker-description {
-  color: var(--design-muted);
+  color: var(--design-caption);
 }
 
 [data-design="new"] .road-picker-toolbar .design-action {
   font-size: 14px;
   line-height: 1.25;
   font-weight: 500;
+}
+
+[data-design="new"] .road-picker .cell:has(> .cell-title):has(> .badge, > span > .badge) {
+  flex-wrap: nowrap;
+}
+
+[data-design="new"] .road-picker .cell:has(> .cell-title):has(> .badge, > span > .badge) > .cell-title {
+  flex: 1 1 0;
+}
+
+[data-design="new"] .road-picker .cell:has(> .cell-title):has(> .badge, > span > .badge) > :last-child {
+  flex-shrink: 0;
 }

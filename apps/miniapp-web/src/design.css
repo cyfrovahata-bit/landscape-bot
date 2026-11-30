@@ -124,6 +124,7 @@
 /* Shared surfaces and actions for screens migrated to the new design. */
 [data-design="new"] {
   --design-muted: #555d58;
+  --design-caption: #69766e;
   --design-title: #343d37;
   --design-surface: #fff;
   --design-line: #dce2dd;
@@ -132,6 +133,7 @@
 
 :root[data-design="new"][data-theme="dark"] {
   --design-muted: #bbcbc0;
+  --design-caption: #9dafA3;
   --design-title: #e5f3e9;
   --design-surface: var(--tg-secondary-bg);
   --design-line: var(--tg-border);
