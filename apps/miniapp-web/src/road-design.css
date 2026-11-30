@@ -284,13 +284,13 @@
 }
 
 [data-design="new"] .road-ready .road-ready-car {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: 2px;
+  justify-content: flex-start;
 }
 
 [data-design="new"] .road-ready .road-ready-car .cell-sub {
-  margin-left: 34px;
+  margin-left: 0;
+  min-width: 0;
+  flex: 1 1 auto;
   white-space: normal;
   overflow-wrap: anywhere;
   color: var(--design-caption);
