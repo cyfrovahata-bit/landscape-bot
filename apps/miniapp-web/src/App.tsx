@@ -1,7 +1,7 @@
 import { ThemeToggle } from "./components/ThemeToggle";
 import { BackdatedEntryToggle } from "./components/BackdatedEntryToggle";
 import { useAppFeatures } from "./lib/features";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { initTelegramApp, getInitDataUser } from "./lib/telegram";
 import { api, subscribeAuthFailure, type Me } from "./lib/api";
 import { startAutomaticDraftRetry, retryAuthenticatedTripDrafts } from './lib/draftMirror';
@@ -31,6 +31,10 @@ function readApprovalDeepLink(): { date: string; foremanTgId: number } | null {
   return { date, foremanTgId };
 }
 
+const DESIGN_PREVIEW_ADMIN_ID = 429740292;
+const DESIGN_STORAGE_KEY = `greenhand:design:${DESIGN_PREVIEW_ADMIN_ID}`;
+const DEFAULT_NEW_DESIGN = false;
+
 export default function App() {
   const { backdatedEntryEnabled, refreshFeatures, setBackdatedEntryEnabled } = useAppFeatures();
   const [screen, setScreen] = useState<Screen>("menu");
@@ -38,6 +42,29 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
+  const [designPreference, setDesignPreference] = useState<boolean | null>(() => {
+    try {
+      const saved = localStorage.getItem(DESIGN_STORAGE_KEY);
+      if (saved === "new" || saved === "classic") return saved === "new";
+    } catch { /* Storage is optional. */ }
+    return null;
+  });
+  const canPreviewDesign = !authError && me?.role === "ADMIN" && me.tgId === DESIGN_PREVIEW_ADMIN_ID;
+  const newDesign = canPreviewDesign ? designPreference ?? DEFAULT_NEW_DESIGN : DEFAULT_NEW_DESIGN;
+
+  useLayoutEffect(() => {
+    if (newDesign) document.documentElement.dataset.design = "new";
+    return () => { delete document.documentElement.dataset.design; };
+  }, [newDesign]);
+
+  function toggleDesign() {
+    const next = !newDesign;
+    setDesignPreference(next);
+    try {
+      localStorage.setItem(DESIGN_STORAGE_KEY, next ? "new" : "classic");
+    } catch { /* Keep the session choice. */ }
+  }
+
   const identityRefreshRef=useRef<Promise<void>|null>(null);
   const [approvalFocus, setApprovalFocus] = useState<{ date: string; foremanTgId: number } | null>(null);
 
@@ -116,6 +143,15 @@ export default function App() {
     <>
       {me.role === "ADMIN" && <BackdatedEntryToggle enabled={backdatedEntryEnabled} onChange={setBackdatedEntryEnabled} />}
       <ThemeToggle />
+      {canPreviewDesign && screen === "menu" && (
+        <div className="theme-toolbar">
+          <button className="theme-toggle" type="button" role="switch"
+            aria-label="Новий стиль" aria-checked={newDesign} onClick={toggleDesign}>
+            <span>{newDesign ? "Новий стиль" : "Старий стиль"}</span>
+            <span className="theme-toggle-track" aria-hidden="true"><span /></span>
+          </button>
+        </div>
+      )}
       <SyncStatusPill />
       {authError && authPanel}
       {/* Hide, never unmount an editor with an unsaved in-memory snapshot. */}

@@ -1,0 +1,122 @@
+.menu-outline-icon,
+.menu-chevron {
+  display: none;
+}
+
+:root[data-design="new"] {
+  --tg-bg: #edf6ee;
+  --tg-secondary-bg: #f9fcf8;
+  --tg-text: #17392b;
+  --tg-hint: #4e685b;
+  --tg-link: #246044;
+  --tg-button: #286345;
+  --tg-button-text: #fff;
+  --tg-border: #c7dacd;
+  --design-pressed: #dceee0;
+  --design-header: #deefe2;
+  --design-radius: 14px;
+}
+
+:root[data-design="new"][data-theme="dark"] {
+  --tg-bg: #13251d;
+  --tg-secondary-bg: #1d3428;
+  --tg-text: #e5f3e9;
+  --tg-hint: #b2c9bb;
+  --tg-link: #a5dfb8;
+  --tg-button: #a5dfb8;
+  --tg-button-text: #142e20;
+  --tg-border: #3a5948;
+  --design-pressed: #2c493a;
+  --design-header: #213e30;
+}
+
+[data-design="new"] :is(.list, .field :is(input, select, textarea), .hours-input, .theme-toggle, .main-button button) {
+  border-radius: var(--design-radius);
+}
+
+[data-design="new"] .list {
+  border: 1px solid var(--tg-border);
+}
+
+:root[data-design="new"] :is(.cell.selected, .cell:active, .menu-card:active) {
+  background: var(--design-pressed);
+}
+
+[data-design="new"] .theme-toggle {
+  box-shadow: none;
+}
+
+[data-design="new"] .menu-header {
+  margin: 12px 12px 0;
+  padding: 20px 16px;
+  border-radius: 20px 20px 0 0;
+  background: var(--design-header);
+  text-align: left;
+}
+
+[data-design="new"] .menu-header h1 {
+  margin: 0;
+  font-size: clamp(21px, 6vw, 27px);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+[data-design="new"] :is(.menu-greeting-emoji, .menu-instruction, .menu-card-icon) {
+  display: none;
+}
+
+[data-design="new"] .menu-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0 12px 12px;
+  padding: 0 14px;
+  background: var(--tg-secondary-bg);
+  border-radius: 0 0 20px 20px;
+}
+
+[data-design="new"] .menu-card {
+  flex-direction: row;
+  align-items: center;
+  min-height: 54px;
+  gap: 12px;
+  padding: 10px 2px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 1px solid var(--tg-border);
+  transform: none;
+}
+
+[data-design="new"] .menu-card:last-child {
+  border-bottom: 0;
+}
+
+[data-design="new"] .menu-outline-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+[data-design="new"] .menu-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-design="new"] .menu-card-badge {
+  position: static;
+  order: 1;
+}
+
+[data-design="new"] .menu-chevron {
+  display: block;
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  margin-right: 4px;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+  transform: rotate(45deg);
+}
