@@ -120,3 +120,52 @@
   border-right: 1.5px solid;
   transform: rotate(45deg);
 }
+
+/* Shared surfaces and actions for screens migrated to the new design. */
+[data-design="new"] {
+  --design-muted: #555d58;
+  --design-title: #343d37;
+  --design-surface: #fff;
+  --design-line: #dce2dd;
+  --design-danger: #a9232e;
+}
+
+:root[data-design="new"][data-theme="dark"] {
+  --design-muted: #bbcbc0;
+  --design-title: #e5f3e9;
+  --design-surface: var(--tg-secondary-bg);
+  --design-line: var(--tg-border);
+  --design-danger: #ff8a83;
+}
+
+[data-design="new"] .design-controls :is(.design-surface, .list, .picked-panel, .search-box) {
+  background: var(--design-surface);
+  border: 1px solid var(--design-line);
+  border-radius: var(--design-radius);
+}
+
+[data-design="new"] .design-action {
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--design-line);
+  border-radius: 10px;
+  background: var(--design-surface);
+  color: var(--tg-link);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+[data-design="new"] .design-action:active {
+  background: var(--design-pressed);
+}
+
+[data-design="new"] .design-action.selected {
+  background: var(--tg-button);
+  color: var(--tg-button-text);
+}
+
+[data-design="new"] .design-controls .main-button button {
+  min-height: 42px;
+  padding: 8px 12px;
+}
+

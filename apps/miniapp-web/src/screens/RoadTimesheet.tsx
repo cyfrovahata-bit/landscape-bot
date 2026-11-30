@@ -2283,7 +2283,7 @@ export function RoadTimesheet({
   function renderPlanCard(plan: TripPlan) {
     const expanded = expandedPlanId === plan.id;
     return (
-      <div key={plan.id} className="suggestion-card road-plan">
+      <div key={plan.id} className="suggestion-card design-surface road-plan">
         <div className="road-plan-header" style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span className="setup-icon accent-teal" style={{ width: 34, height: 34, fontSize: 16 }}>
             <RoadIcon name="clipboard" legacy="📋" />
@@ -2300,7 +2300,7 @@ export function RoadTimesheet({
           </div>
         )}
         <div style={{ marginTop: 6 }}>
-          <button className="chip chip-sm road-action" aria-expanded={expanded} onClick={() => setExpandedPlanId(expanded ? null : plan.id)}>
+          <button className="chip chip-sm design-action" aria-expanded={expanded} onClick={() => setExpandedPlanId(expanded ? null : plan.id)}>
             <RoadIcon name={expanded ? "up" : "down"} legacy={expanded ? "▾" : "▸"} />{" "}
             {expanded ? "Сховати деталі" : <><span className="road-classic-label">Показати деталі</span><span className="road-new-label">Деталі</span></>}
           </button>
@@ -2342,12 +2342,12 @@ export function RoadTimesheet({
               <div className="road-plan-actions" style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
                 {canEdit && (
                   <>
-                    <button className="chip road-action road-remove" onClick={() => deletePlan(plan)}><RoadIcon name="trash" legacy="🗑" /> Прибрати</button>
-                    <button className="chip road-action road-edit" onClick={() => openPlanner(plan)}><RoadIcon name="edit" legacy="✏️" /> Змінити</button>
+                    <button className="chip design-action road-remove" onClick={() => deletePlan(plan)}><RoadIcon name="trash" legacy="🗑" /> Прибрати</button>
+                    <button className="chip design-action road-edit" onClick={() => openPlanner(plan)}><RoadIcon name="edit" legacy="✏️" /> Змінити</button>
                   </>
                 )}
                 {plan.mine && (
-                  <button className="chip selected road-action" onClick={() => usePlan(plan)}><RoadIcon name="play" legacy="▶️" /> Використати</button>
+                  <button className="chip selected design-action" onClick={() => usePlan(plan)}><RoadIcon name="play" legacy="▶️" /> Використати</button>
                 )}
               </div>
             </>
@@ -3792,7 +3792,7 @@ export function RoadTimesheet({
     const myIndexPlans = tripPlans.filter((p) => p.mine);
     const otherIndexPlans = tripPlans.filter((p) => !p.mine);
     return (
-      <div className="road-index">
+      <div className="road-index design-controls">
         <BackRow onBack={onBack} onHome={onBack} onReset={hasTripInProgress ? resetTrip : undefined} />
         <div className="header">
           <h1>Дорожній табель</h1>
@@ -3924,7 +3924,7 @@ export function RoadTimesheet({
         )}
 
         <div style={{ padding: "12px 16px" }}>
-          <button className="bulk-select-btn road-action road-create" onClick={startNewTrip}>
+          <button className="bulk-select-btn design-action road-create" onClick={startNewTrip}>
             <RoadIcon name="plus" legacy="➕" /> Створити нову поїздку
           </button>
         </div>
@@ -3941,7 +3941,7 @@ export function RoadTimesheet({
           </>
         )}
         <div style={{ padding: "8px 16px 24px" }}>
-          <button className="bulk-select-btn road-action road-create" onClick={() => openPlanner(null)}>
+          <button className="bulk-select-btn design-action road-create" onClick={() => openPlanner(null)}>
             <RoadIcon name="plus" legacy="📋" /> Запланувати виїзд
           </button>
         </div>
@@ -4048,7 +4048,7 @@ export function RoadTimesheet({
       )}
 
       {step === "HUB" && (
-        <div className="road-hub">
+        <div className="road-hub design-controls">
           <div className="section-title row">
             <span>{planEditing ? "Планування наступного виїзду" : `Поточна поїздка · ${date}`}</span>
             {!tripStartedAt && !planEditing && <span className="hint">{readinessScore}/4 готово</span>}
@@ -4104,7 +4104,7 @@ export function RoadTimesheet({
           )}
 
           {showCopySuggestion && lastTrip && (
-            <div className="suggestion-card road-plan road-repeat">
+            <div className="suggestion-card design-surface road-plan road-repeat">
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span className="setup-icon accent-blue" style={{ width: 34, height: 34, fontSize: 16 }}>
                   <RoadIcon name="repeat" legacy="🔁" />
@@ -4116,7 +4116,7 @@ export function RoadTimesheet({
                 {nObjects(lastTrip.objects.length)}
               </div>
               <div style={{ marginTop: 6 }}>
-                <button className="chip road-action" aria-expanded={lastTripExpanded} onClick={() => setLastTripExpanded((v) => !v)}>
+                <button className="chip design-action" aria-expanded={lastTripExpanded} onClick={() => setLastTripExpanded((v) => !v)}>
                   <RoadIcon name={lastTripExpanded ? "up" : "down"} legacy={lastTripExpanded ? "▾" : "▸"} />{" "}
                   {lastTripExpanded ? "Сховати деталі" : "Показати деталі"}
                 </button>
@@ -4143,10 +4143,10 @@ export function RoadTimesheet({
                 </div>
               )}
               <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-                <button className="chip road-action" onClick={() => setLastTrip(null)}>
+                <button className="chip design-action" onClick={() => setLastTrip(null)}>
                   Приховати
                 </button>
-                <button className="chip selected road-action" onClick={applyLastTrip}>
+                <button className="chip selected design-action" onClick={applyLastTrip}>
                   Застосувати
                 </button>
               </div>
@@ -4295,7 +4295,7 @@ export function RoadTimesheet({
       )}
 
       {step === "PICK_CAR" && (
-        <div className="road-picker">
+        <div className="road-picker design-controls">
           <div className="step-badge">🚙 АВТО</div>
           <div className="list">
             {carsInPickOrder.map((c) => {
@@ -4412,7 +4412,7 @@ export function RoadTimesheet({
       )}
 
       {step === "PICK_PEOPLE" && (
-        <div className="road-picker">
+        <div className="road-picker design-controls">
           <div className="step-badge">👥 ЛЮДИ</div>
           <div className="section-title">Люди в поїздці</div>
           {/* Money, not styling: the brigadier's 20% is paid per object and
@@ -4520,7 +4520,7 @@ export function RoadTimesheet({
                           <div className="road-picker-toolbar">
                             <span className="badge road-new-label">{selectedCount}/{selectable.length}</span>
                           <button
-                            className={`bulk-select-btn road-action ${allSelected ? "active" : ""}`}
+                            className={`bulk-select-btn design-action ${allSelected ? "active" : ""}`}
                             onClick={() => {
                               if (allSelected) {
                                 removeEmployeesFromTrip(
@@ -4601,7 +4601,7 @@ export function RoadTimesheet({
       )}
 
       {step === "PICK_OBJECTS" && (
-        <div className="road-picker">
+        <div className="road-picker design-controls">
           <div className="step-badge">📍 ОБʼЄКТИ</div>
           <div className="section-title">Обʼєкти маршруту</div>
           {plans.length > 0 && (
@@ -4648,7 +4648,7 @@ export function RoadTimesheet({
                     <div className="road-picker-group" style={{ paddingLeft: 12 }}>
                           <div className="road-picker-toolbar">
                             <span className="badge road-new-label">{selectedCount}/{g.members.length}</span>
-                      <button className={`bulk-select-btn road-action ${allSelected ? "active" : ""}`} onClick={() => toggleAllInCity(g.members)}>
+                      <button className={`bulk-select-btn design-action ${allSelected ? "active" : ""}`} onClick={() => toggleAllInCity(g.members)}>
                         {allSelected ? "✕ Зняти всі в місті" : "✓ Обрати всі в місті"}
                       </button>
                           </div>
@@ -4674,7 +4674,7 @@ export function RoadTimesheet({
       )}
 
       {step === "PLAN" && (
-        <div className="road-picker">
+        <div className="road-picker design-controls">
           <div className="step-badge">🧱 РОБОТИ</div>
           <div className="section-title">Роботи на обʼєктах</div>
           <div className="hint" style={{ padding: "0 16px 8px" }}>
@@ -4707,7 +4707,7 @@ export function RoadTimesheet({
       )}
 
       {step === "PLAN_WORKS" && planObjectId && (
-        <div className="road-picker">
+        <div className="road-picker design-controls">
           <div className="step-badge">{planFor(planObjectId).objectName.toUpperCase()} · РОБОТИ</div>
           <div className="section-title">Вибір робіт</div>
           {planFor(planObjectId).works.length > 0 && (
@@ -4759,7 +4759,7 @@ export function RoadTimesheet({
                       <div className="work-bulk-select-row road-picker-toolbar">
                         <span className="badge">{selectedCount}/{g.members.length}</span>
                         <button
-                          className={`work-bulk-select-btn road-action ${allSelected ? "active" : ""}`}
+                          className={`work-bulk-select-btn design-action ${allSelected ? "active" : ""}`}
                           aria-label={allSelected ? "Зняти всі в категорії" : "Обрати всі в категорії"}
                           {...tapProps(() => toggleAllWorksInCategory(planObjectId, g.members))}
                         >
@@ -4789,7 +4789,7 @@ export function RoadTimesheet({
                                 <div className="work-bulk-select-row road-picker-toolbar">
                                   <span className="badge">{subSelected}/{sg.members.length}</span>
                                   <button
-                                    className={`work-bulk-select-btn road-action ${subAllSelected ? "active" : ""}`}
+                                    className={`work-bulk-select-btn design-action ${subAllSelected ? "active" : ""}`}
                                     aria-label={subAllSelected ? "Зняти всі в підкатегорії" : "Обрати всі в підкатегорії"}
                                     {...tapProps(() => toggleAllWorksInCategory(planObjectId, sg.members))}
                                   >
