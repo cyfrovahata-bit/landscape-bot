@@ -14,6 +14,7 @@ import { onAppResume } from '../lib/resume';
 import { alertDialog, ask3Dialog, askDialog, confirmDialog, haptic, useTelegramBackButton } from "../lib/telegram";
 import { employeeRole, initials, roleAccent, groupByBrigade, shortName, surnameInitial, roleTagClass, roleRank, findMyEmployeeId, type EmployeeRole } from "../lib/employee";
 import { groupWorks } from "../lib/works";
+import { WorkPickerLabel } from "../components/WorkPickerLabel";
 import { works as nWorks, people as nPeople, objects as nObjects, plural } from "../lib/plural";
 import { saveDraft, clearDraft } from "../lib/draft";
 import { BackRow } from "../components/BackRow";
@@ -2450,11 +2451,8 @@ export function RoadTimesheet({
   function workPickerCell(objectId: string, w: Work) {
     const checked = planFor(objectId).works.some((pw) => pw.workId === w.id);
     return (
-      <button key={w.id} className={`cell ${checked ? "selected" : ""}`} {...tapProps(() => toggleWork(objectId, w))}>
-        <span className="cell-title" style={{ display: "flex", alignItems: "center" }}>
-          <span className={`checkbox ${checked ? "checked" : ""}`}>{checked ? "✓" : ""}</span>
-          {w.name}
-        </span>
+      <button key={w.id} aria-pressed={checked} className={`cell work-picker-cell ${checked ? "selected" : ""}`} {...tapProps(() => toggleWork(objectId, w))}>
+        <WorkPickerLabel work={w} checked={checked} />
       </button>
     );
   }

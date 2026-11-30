@@ -39,6 +39,7 @@ export async function runSyncCycle() {
 
   await upsertBatch(schema.works, await sheets.readWorks(), schema.works.id, [
     "name",
+    "description",
     "category",
     "subcategory",
     "unit",

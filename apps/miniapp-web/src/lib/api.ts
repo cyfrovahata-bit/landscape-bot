@@ -175,6 +175,7 @@ export type WorkObject = { id: string; name: string; address: string | null; act
 export type Work = {
   id: string;
   name: string;
+  description?: string | null;
   category: string | null;
   // Optional second level under category -- null when the ПІДКАТЕГОРІЯ cell
   // is empty, which is the normal case (see groupWorks in lib/works.ts).

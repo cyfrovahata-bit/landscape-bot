@@ -89,6 +89,7 @@ export async function readWorks() {
     .map((row) => ({
       id: getCell(row, map, WORKS_HEADERS.id),
       name: getCell(row, map, WORKS_HEADERS.name),
+      description: getCell(row, map, WORKS_HEADERS.description) || null,
       category: getCell(row, map, WORKS_HEADERS.category) || null,
       subcategory: getCell(row, map, WORKS_HEADERS.subcategory) || null,
       unit: getCell(row, map, WORKS_HEADERS.unit) || null,
