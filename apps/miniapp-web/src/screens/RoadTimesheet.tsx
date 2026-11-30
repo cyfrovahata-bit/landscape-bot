@@ -5022,14 +5022,14 @@ export function RoadTimesheet({
       )}
 
       {step === "READY" && (
-        <>
-          <div className="step-badge">ПЕРЕВІРКА ПЕРЕД ВИЇЗДОМ</div>
-          <div className="section-title">Готовність до виїзду</div>
+        <div className="road-ready road-picker design-controls">
+          <div className="step-badge road-classic-label">ПЕРЕВІРКА ПЕРЕД ВИЇЗДОМ</div>
+          <div className="section-title"><span className="road-classic-label">Готовність до виїзду</span><span className="road-new-label">Перевірка перед виїздом</span></div>
           <div className="list">
             <div className="cell-row">
-              <div className="cell" style={{ cursor: "default" }}>
+              <div className="cell road-ready-car" style={{ cursor: "default" }}>
                 <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span className="setup-icon accent-blue">🚙</span>
+                  <span className="setup-icon accent-blue"><span className="road-classic-label">🚙</span><CarBrandIcon name={cars.find((c) => c.id === carId)?.name ?? carId} /></span>
                   <span className="cell-title">Авто</span>
                 </span>
                 <span className="cell-sub">
@@ -5037,19 +5037,19 @@ export function RoadTimesheet({
                 </span>
               </div>
               <button className="cell-action" onClick={() => { setEditReturnStep("READY"); setStep("PICK_CAR"); }} title="Редагувати">
-                ✏️
+                <RoadIcon name="edit" legacy="✏️" />
               </button>
             </div>
             <div className="cell-row">
-              <button className="cell" onClick={() => setReadyPeopleExpanded((v) => !v)}>
+              <button className="cell" aria-expanded={readyPeopleExpanded} onClick={() => setReadyPeopleExpanded((v) => !v)}>
                 <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span className="setup-icon accent-purple">👥</span>
+                  <span className="setup-icon accent-purple"><RoadIcon name="person" legacy="👥" /></span>
                   <span className="cell-title">{readyPeopleExpanded ? "▾" : "▸"} Люди</span>
                 </span>
                 <span className="badge">{employeeIds.length}</span>
               </button>
               <button className="cell-action" onClick={() => { setEditReturnStep("READY"); setStep("PICK_PEOPLE"); }} title="Редагувати">
-                ✏️
+                <RoadIcon name="edit" legacy="✏️" />
               </button>
             </div>
             {readyPeopleExpanded && (
@@ -5083,7 +5083,7 @@ export function RoadTimesheet({
               return (
                 <div key={p.objectId}>
                   <div className="cell-row">
-                    <button className="cell" onClick={() => setReadyExpandedObjectId(expanded ? null : p.objectId)}>
+                    <button className="cell" aria-expanded={expanded} onClick={() => setReadyExpandedObjectId(expanded ? null : p.objectId)}>
                       <span className="cell-title">
                         {expanded ? "▾" : "▸"} {p.objectName}
                       </span>
@@ -5096,7 +5096,7 @@ export function RoadTimesheet({
                       }}
                       title="Редагувати"
                     >
-                      ✏️
+                      <RoadIcon name="edit" legacy="✏️" />
                     </button>
                   </div>
                   {expanded && (
@@ -5116,8 +5116,8 @@ export function RoadTimesheet({
               );
             })}
           </div>
-          <MainButton text="🚗 Виїхати" onClick={startDrive} />
-        </>
+          <MainButton text={<><RoadIcon name="car" legacy="🚗" /> Виїхати</>} onClick={startDrive} />
+        </div>
       )}
 
       {step === "DRIVE" && nextUnvisited && !driveHeadingTo && (

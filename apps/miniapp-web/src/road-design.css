@@ -274,3 +274,41 @@
 [data-design="new"] .road-odometer .keypad-row {
   margin-bottom: 6px;
 }
+
+[data-design="new"] .road-ready .cell {
+  flex-wrap: nowrap;
+}
+
+[data-design="new"] .road-ready .cell-row > .cell {
+  min-width: 0;
+}
+
+[data-design="new"] .road-ready .road-ready-car {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 2px;
+}
+
+[data-design="new"] .road-ready .road-ready-car .cell-sub {
+  margin-left: 34px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--design-caption);
+}
+
+[data-design="new"] .road-ready .setup-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  background: transparent;
+  color: var(--tg-link);
+}
+
+[data-design="new"] .road-ready .cell-action {
+  color: var(--tg-link);
+}
+
+[data-design="new"] .road-ready .list .bullets {
+  color: var(--design-muted);
+  overflow-wrap: anywhere;
+}
