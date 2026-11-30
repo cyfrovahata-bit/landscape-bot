@@ -4047,7 +4047,7 @@ export function RoadTimesheet({
       )}
 
       {step === "HUB" && (
-        <>
+        <div className="road-hub">
           <div className="section-title row">
             <span>{planEditing ? "Планування наступного виїзду" : `Поточна поїздка · ${date}`}</span>
             {!tripStartedAt && !planEditing && <span className="hint">{readinessScore}/4 готово</span>}
@@ -4060,7 +4060,7 @@ export function RoadTimesheet({
 
           {restoredBanner && !planEditing && (
             <div className="hint" style={{ padding: "0 16px 8px" }}>
-              🔄 Відновлено чернетку дня, яку не встигли відправити.
+              <RoadIcon name="repeat" legacy="🔄" /> Відновлено чернетку дня, яку не встигли відправити.
             </div>
           )}
 
@@ -4103,10 +4103,10 @@ export function RoadTimesheet({
           )}
 
           {showCopySuggestion && lastTrip && (
-            <div className="suggestion-card">
+            <div className="suggestion-card road-plan road-repeat">
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span className="setup-icon accent-blue" style={{ width: 34, height: 34, fontSize: 16 }}>
-                  🔁
+                  <RoadIcon name="repeat" legacy="🔁" />
                 </span>
                 <div className="cell-title">Повторити останній виїзд?</div>
               </div>
@@ -4115,13 +4115,14 @@ export function RoadTimesheet({
                 {nObjects(lastTrip.objects.length)}
               </div>
               <div style={{ marginTop: 6 }}>
-                <button className="chip" onClick={() => setLastTripExpanded((v) => !v)}>
-                  {lastTripExpanded ? "▾ Сховати деталі" : "▸ Показати деталі"}
+                <button className="chip road-action" aria-expanded={lastTripExpanded} onClick={() => setLastTripExpanded((v) => !v)}>
+                  <RoadIcon name={lastTripExpanded ? "up" : "down"} legacy={lastTripExpanded ? "▾" : "▸"} />{" "}
+                  {lastTripExpanded ? "Сховати деталі" : "Показати деталі"}
                 </button>
               </div>
               {lastTripExpanded && (
                 <div style={{ marginTop: 10 }}>
-                  <div className="hint" style={{ fontWeight: 600 }}>👥 Люди</div>
+                  <div className="hint" style={{ fontWeight: 600 }}><RoadIcon name="person" legacy="👥" /> Люди</div>
                   <ul className="bullets">
                     {lastTrip.employeeIds.length ? (
                       lastTrip.employeeIds.map((id) => <li key={id}>{employeeName(id)}</li>)
@@ -4129,10 +4130,10 @@ export function RoadTimesheet({
                       <li>—</li>
                     )}
                   </ul>
-                  <div className="hint" style={{ fontWeight: 600, marginTop: 14 }}>📍 Обʼєкти та роботи</div>
+                  <div className="hint" style={{ fontWeight: 600, marginTop: 14 }}><RoadIcon name="pin" legacy="📍" /> Обʼєкти та роботи</div>
                   {lastTrip.objects.map((o) => (
-                    <div key={o.objectId} style={{ marginTop: 10 }}>
-                      <div className="hint" style={{ fontWeight: 600 }}>{o.objectName}</div>
+                    <div key={o.objectId} className="road-plan-site" style={{ marginTop: 10 }}>
+                      <div className="hint road-plan-site-title" style={{ fontWeight: 600 }}>{o.objectName}</div>
                       <ul className="bullets">
                         {o.works.length ? o.works.map((w, i) => <li key={i}>{w.workName}</li>) : <li>без робіт</li>}
                       </ul>
@@ -4140,21 +4141,21 @@ export function RoadTimesheet({
                   ))}
                 </div>
               )}
-              <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                <button className="chip" onClick={() => setLastTrip(null)}>
+              <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                <button className="chip road-action" onClick={() => setLastTrip(null)}>
                   Приховати
                 </button>
-                <button className="chip selected" onClick={applyLastTrip}>
+                <button className="chip selected road-action" onClick={applyLastTrip}>
                   Застосувати
                 </button>
               </div>
             </div>
           )}
 
-          <div className="list">
+          <div className="list road-setup">
             <button className="cell" onClick={() => { setEditReturnStep("HUB"); setStep("PICK_CAR"); }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span className="setup-icon accent-blue">🚙</span>
+              <span className="road-setup-label" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span className="setup-icon accent-blue"><RoadIcon name="car" legacy="🚙" /></span>
                 <span className="cell-title">Авто</span>
               </span>
               {carId && odoStart ? (
@@ -4162,26 +4163,26 @@ export function RoadTimesheet({
                   {cars.find((c) => c.id === carId)?.name ?? ""} · старт {odoStart} км
                 </span>
               ) : (
-                <span className="badge">не обрано</span>
+                <span className="badge"><span className="road-classic-label"><span className="road-classic-label"><span className="road-classic-label">не обрано</span><span className="road-new-label">Оберіть обʼєкти</span></span><span className="road-new-label">Оберіть людей</span></span><span className="road-new-label">Оберіть авто</span></span>
               )}
             </button>
             <button className="cell" onClick={() => { setEditReturnStep("HUB"); setStep("PICK_PEOPLE"); }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span className="setup-icon accent-purple">👥</span>
+              <span className="road-setup-label" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span className="setup-icon accent-purple"><RoadIcon name="person" legacy="👥" /></span>
                 <span className="cell-title">Люди</span>
               </span>
               {employeeIds.length ? <span className="badge ok">{employeeIds.length} обрано</span> : <span className="badge">не обрано</span>}
             </button>
             <button className="cell" onClick={() => setStep("PICK_OBJECTS")}>
-              <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span className="setup-icon accent-orange">📍</span>
+              <span className="road-setup-label" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span className="setup-icon accent-orange"><RoadIcon name="pin" legacy="📍" /></span>
                 <span className="cell-title">Обʼєкти</span>
               </span>
               {plans.length ? <span className="badge ok">{plans.length} обрано</span> : <span className="badge">не обрано</span>}
             </button>
             <button className="cell" onClick={() => plans.length && setStep("PLAN")} disabled={!plans.length}>
-              <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span className="setup-icon accent-teal">🧱</span>
+              <span className="road-setup-label" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span className="setup-icon accent-teal"><RoadIcon name="works" legacy="🧱" /></span>
                 <span className="cell-title">Роботи</span>
               </span>
               {plans.length ? (
@@ -4189,7 +4190,7 @@ export function RoadTimesheet({
                   {plans.filter((p) => p.works.length).length}/{plans.length} з роботами
                 </span>
               ) : (
-                <span className="badge">спочатку обʼєкти</span>
+                <span className="badge"><span className="road-classic-label">спочатку обʼєкти</span><span className="road-new-label">Спочатку оберіть обʼєкти</span></span>
               )}
             </button>
           </div>
@@ -4289,7 +4290,7 @@ export function RoadTimesheet({
           ) : (
             <MainButton text="Далі → Перевірка перед виїздом" onClick={() => setStep("READY")} disabled={!readyToDepart} />
           )}
-        </>
+        </div>
       )}
 
       {step === "PICK_CAR" && (
