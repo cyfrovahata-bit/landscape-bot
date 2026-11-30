@@ -1,3 +1,4 @@
+import { RoadIcon } from "../components/RoadIcon";
 import { usesLiveReservations } from "../../../../packages/core/src/reservationPolicy";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -2281,10 +2282,10 @@ export function RoadTimesheet({
   function renderPlanCard(plan: TripPlan) {
     const expanded = expandedPlanId === plan.id;
     return (
-      <div key={plan.id} className="suggestion-card">
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div key={plan.id} className="suggestion-card road-plan">
+        <div className="road-plan-header" style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span className="setup-icon accent-teal" style={{ width: 34, height: 34, fontSize: 16 }}>
-            📋
+            <RoadIcon name="clipboard" legacy="📋" />
           </span>
           <div className="cell-title" style={{ flex: 1 }}>{plan.carName || "без авто"}</div>
           {!plan.mine && <span className="badge">{shortName(plan.foremanName)}</span>}
@@ -2293,26 +2294,27 @@ export function RoadTimesheet({
           {nPeople(plan.employeeIds.length)} · {nObjects(plan.objects.length)}
         </div>
         {plan.assignedByAdmin && (
-          <div className="hint" style={{ marginTop: 4, color: "#a35c00" }}>
-            👤 Запланував адміністратор · {plan.createdByName}
+          <div className="hint road-plan-meta" style={{ marginTop: 4, color: "#a35c00" }}>
+            <RoadIcon name="person" legacy="👤" /> Запланував адміністратор · {plan.createdByName}
           </div>
         )}
         <div style={{ marginTop: 6 }}>
-          <button className="chip chip-sm" onClick={() => setExpandedPlanId(expanded ? null : plan.id)}>
-            {expanded ? "▾ Сховати деталі" : "▸ Показати деталі"}
+          <button className="chip chip-sm road-action" aria-expanded={expanded} onClick={() => setExpandedPlanId(expanded ? null : plan.id)}>
+            <RoadIcon name={expanded ? "up" : "down"} legacy={expanded ? "▾" : "▸"} />{" "}
+            {expanded ? "Сховати деталі" : <><span className="road-classic-label">Показати деталі</span><span className="road-new-label">Деталі</span></>}
           </button>
         </div>
         {expanded && (
-          <div style={{ marginTop: 10 }}>
-            <div className="hint" style={{ fontWeight: 600 }}>👥 Люди</div>
+          <div className="road-plan-details" style={{ marginTop: 10 }}>
+            <div className="hint" style={{ fontWeight: 600 }}><RoadIcon name="person" legacy="👥" /> Люди</div>
             <ul className="bullets">
-              {plan.employeeNames.length ? plan.employeeNames.map((n) => <li key={n}>{n}</li>) : <li>—</li>}
+              {plan.employeeNames.length ? plan.employeeNames.map((n) => <li key={n}>{n}</li>) : <li><span className="road-classic-label">—</span><span className="road-new-label">Не призначено</span></li>}
             </ul>
-            <div className="hint" style={{ fontWeight: 600, marginTop: 14 }}>📍 Обʼєкти та роботи</div>
+            <div className="hint" style={{ fontWeight: 600, marginTop: 14 }}><RoadIcon name="pin" legacy="📍" /> Обʼєкти та роботи</div>
             {plan.objects.length ? (
               plan.objects.map((o) => (
-                <div key={o.objectId} style={{ marginTop: 10 }}>
-                  <div className="hint" style={{ fontWeight: 600 }}>{o.objectName}</div>
+                <div key={o.objectId} className="road-plan-site" style={{ marginTop: 10 }}>
+                  <div className="hint road-plan-site-title" style={{ fontWeight: 600 }}>{o.objectName}</div>
                   <ul className="bullets">
                     {o.works.length ? o.works.map((w) => <li key={w.workId}>{w.workName}</li>) : <li>без робіт</li>}
                   </ul>
@@ -2336,15 +2338,15 @@ export function RoadTimesheet({
                   Змінити або прибрати може лише адміністратор.
                 </div>
               )}
-              <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+              <div className="road-plan-actions" style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
                 {canEdit && (
                   <>
-                    <button className="chip" onClick={() => deletePlan(plan)}>🗑 Прибрати</button>
-                    <button className="chip" onClick={() => openPlanner(plan)}>✏️ Змінити</button>
+                    <button className="chip road-action road-remove" onClick={() => deletePlan(plan)}><RoadIcon name="trash" legacy="🗑" /> Прибрати</button>
+                    <button className="chip road-action road-edit" onClick={() => openPlanner(plan)}><RoadIcon name="edit" legacy="✏️" /> Змінити</button>
                   </>
                 )}
                 {plan.mine && (
-                  <button className="chip selected" onClick={() => usePlan(plan)}>▶️ Використати</button>
+                  <button className="chip selected road-action" onClick={() => usePlan(plan)}><RoadIcon name="play" legacy="▶️" /> Використати</button>
                 )}
               </div>
             </>
@@ -3789,7 +3791,7 @@ export function RoadTimesheet({
     const myIndexPlans = tripPlans.filter((p) => p.mine);
     const otherIndexPlans = tripPlans.filter((p) => !p.mine);
     return (
-      <div>
+      <div className="road-index">
         <BackRow onBack={onBack} onHome={onBack} onReset={hasTripInProgress ? resetTrip : undefined} />
         <div className="header">
           <h1>Дорожній табель</h1>
@@ -3889,7 +3891,7 @@ export function RoadTimesheet({
             screen and the 🗑 it pointed at lives on another step. A dead end
             with no way out but clearing the browser data. */}
         {hasBuilderContent && (
-          <div className="list" style={{ marginTop: 8 }}>
+          <div className="list road-current" style={{ marginTop: 8 }}>
             <button
               className="cell"
               onClick={() =>
@@ -3905,11 +3907,11 @@ export function RoadTimesheet({
               </span>
               <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <span className="badge warn">в процесі</span>
-                <span className="cell-sub">▶️ Продовжити</span>
+                <span className="cell-sub road-resume"><RoadIcon name="play" legacy="▶️" /> Продовжити</span>
               </span>
             </button>
             <button className="cell" onClick={resetTrip}>
-              <span className="cell-title" style={{ color: "#d70015" }}>🗑 Скинути незавершене</span>
+              <span className="cell-title" style={{ color: "#d70015" }}><RoadIcon name="trash" legacy="🗑" /> Скинути незавершене</span>
               <span className="cell-sub">звільнить авто й людей ›</span>
             </button>
           </div>
@@ -3921,8 +3923,8 @@ export function RoadTimesheet({
         )}
 
         <div style={{ padding: "12px 16px" }}>
-          <button className="bulk-select-btn" onClick={startNewTrip}>
-            ➕ Створити нову поїздку
+          <button className="bulk-select-btn road-action road-create" onClick={startNewTrip}>
+            <RoadIcon name="plus" legacy="➕" /> Створити нову поїздку
           </button>
         </div>
 
@@ -3938,14 +3940,14 @@ export function RoadTimesheet({
           </>
         )}
         <div style={{ padding: "8px 16px 24px" }}>
-          <button className="bulk-select-btn" onClick={() => openPlanner(null)}>
-            📋 Запланувати виїзд
+          <button className="bulk-select-btn road-action road-create" onClick={() => openPlanner(null)}>
+            <RoadIcon name="plus" legacy="📋" /> Запланувати виїзд
           </button>
         </div>
 
 
 
-        <MainButton text="🏠 До меню" onClick={onBack} />
+        <MainButton text={<><RoadIcon name="home" legacy="🏠" /> До меню</>} onClick={onBack} />
       </div>
     );
   }

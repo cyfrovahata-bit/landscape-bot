@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 type Props = {
-  text: string;
+  text: ReactNode;
   onClick: () => void | Promise<void>;
   disabled?: boolean;
 };

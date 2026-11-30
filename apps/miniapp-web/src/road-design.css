@@ -1,0 +1,131 @@
+.road-icon,
+.road-new-label {
+  display: none;
+}
+
+[data-design="new"] .road-index {
+  --road-text: #555d58;
+  --road-title: #343d37;
+  --road-surface: #fff;
+  --road-line: #dce2dd;
+  --road-danger: #a9232e;
+}
+
+:root[data-design="new"][data-theme="dark"] .road-index {
+  --road-text: #bbcbc0;
+  --road-title: #e5f3e9;
+  --road-surface: var(--tg-secondary-bg);
+  --road-line: var(--tg-border);
+  --road-danger: #ff8a83;
+}
+
+[data-design="new"] .road-index .road-classic-label {
+  display: none;
+}
+
+[data-design="new"] .road-index .road-new-label {
+  display: inline;
+}
+
+[data-design="new"] .road-index .road-icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  flex: none;
+}
+
+[data-design="new"] .road-index .section-title {
+  color: var(--road-title);
+  font-size: 16px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+[data-design="new"] .road-index :is(.road-plan, .road-current) {
+  background: var(--road-surface);
+  border: 1px solid var(--road-line);
+  border-radius: var(--design-radius);
+}
+
+[data-design="new"] .road-plan {
+  color: var(--road-title);
+}
+
+[data-design="new"] .road-plan-header .setup-icon {
+  background: var(--design-header);
+  color: var(--tg-link);
+}
+
+[data-design="new"] .road-plan-header .badge {
+  background: var(--design-header);
+  color: var(--tg-text);
+  max-width: 55%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-design="new"] .road-plan :is(.hint, .bullets) {
+  color: var(--road-text);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+[data-design="new"] .road-plan .road-plan-meta {
+  color: var(--road-text) !important;
+}
+
+[data-design="new"] .road-plan-site {
+  border-top: 1px solid var(--road-line);
+  padding-top: 10px;
+}
+
+[data-design="new"] .road-plan .road-plan-site-title {
+  border-inline-start: 3px solid var(--tg-link);
+  padding-inline-start: 8px;
+  color: var(--road-title);
+  font-weight: 500 !important;
+}
+
+[data-design="new"] .road-index .road-action {
+  min-height: 44px;
+  padding: 7px 11px;
+  border: 1px solid var(--road-line);
+  border-radius: 10px;
+  background: var(--road-surface);
+  color: var(--tg-link);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+[data-design="new"] .road-index .road-action:active {
+  background: var(--design-pressed);
+}
+
+[data-design="new"] .road-index .road-action.selected {
+  background: var(--tg-button);
+  color: var(--tg-button-text);
+}
+
+[data-design="new"] .road-index .road-remove {
+  color: var(--road-danger);
+}
+
+[data-design="new"] .road-plan-actions .road-edit {
+  order: -1;
+}
+
+[data-design="new"] .road-plan-actions > button {
+  flex: 1 1 auto;
+}
+
+[data-design="new"] .road-index .road-create {
+  width: 100%;
+  border-color: var(--tg-link);
+}
+
+[data-design="new"] .road-current .road-resume {
+  color: var(--tg-link);
+  font-weight: 500;
+}
