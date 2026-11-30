@@ -4,7 +4,7 @@
 }
 
 :root[data-design="new"] {
-  --tg-bg: #edf6ee;
+  --tg-bg: #f5faf5;
   --tg-secondary-bg: #f9fcf8;
   --tg-text: #17392b;
   --tg-hint: #4e685b;
@@ -124,7 +124,7 @@
 /* Shared surfaces and actions for screens migrated to the new design. */
 [data-design="new"] {
   --design-muted: #555d58;
-  --design-caption: #748078;
+  --design-caption: #767d79;
   --design-title: #343d37;
   --design-surface: #fff;
   --design-line: #dce2dd;
