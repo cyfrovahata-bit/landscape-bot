@@ -1,14 +1,12 @@
 import type { Work } from "../lib/api";
 
 export function WorkPickerText({ name, description }: { name: string; description?: string | null }) {
-  const suffix = name.match(/\s+(\((?:[^()]|\([^()]*\))+\))$/);
-  const title = suffix ? name.slice(0, suffix.index) : name;
+  const detail = description?.trim();
 
   return (
     <>
-      {title}
-      {suffix && <span className="work-picker-description">{suffix[1]}</span>}
-      {description && <span className="work-picker-description">{description}</span>}
+      {name}
+      {detail && <span className="work-picker-description">({detail})</span>}
     </>
   );
 }
