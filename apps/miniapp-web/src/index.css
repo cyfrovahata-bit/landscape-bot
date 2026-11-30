@@ -978,6 +978,33 @@ body {
   color: var(--tg-text);
 }
 
+.work-bulk-select-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 12px;
+}
+
+.work-bulk-select-btn {
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--tg-link);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.work-bulk-select-btn.active {
+  border-color: var(--tg-border);
+  background: transparent;
+  color: var(--tg-text);
+}
+
 .bulk-select-btn {
   display: block;
   margin: 8px 12px;
