@@ -4,7 +4,7 @@ import { todayISO } from "../lib/date";
 import { confirmDialog, haptic, useTelegramBackButton } from "../lib/telegram";
 import { employeeRole, initials, roleAccent, groupByBrigade, shortName, type EmployeeRole, roleTagClass } from "../lib/employee";
 import { groupWorks } from "../lib/works";
-import { WorkPickerLabel } from "../components/WorkPickerLabel";
+import { WorkPickerLabel, WorkPickerText } from "../components/WorkPickerLabel";
 import { plural, works as nWorks } from "../lib/plural";
 import { BackRow } from "../components/BackRow";
 import { MainButton } from "../components/MainButton";
@@ -645,9 +645,9 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                                   const subSelected = sg.members.filter((w) => p.works.some((pw) => pw.workId === w.id)).length;
                                   return (
                                     <div key={sg.id}>
-                                      <button className="cell" onClick={() => setExpandedWorkSubcategoryId(subOpen ? null : sg.id)}>
+                                      <button className="cell subcat-cell" onClick={() => setExpandedWorkSubcategoryId(subOpen ? null : sg.id)}>
                                         <span className="cell-title">
-                                          {subOpen ? "▾" : "▸"} {sg.title}
+                                          {subOpen ? "▾" : "▸"} <WorkPickerText name={sg.title} />
                                         </span>
                                         <span className="badge">
                                           {subSelected}/{sg.members.length}
