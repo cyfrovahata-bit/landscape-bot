@@ -1,3 +1,4 @@
+import { CarBrandIcon } from "../components/CarBrandIcon";
 import { RoadIcon } from "../components/RoadIcon";
 import { usesLiveReservations } from "../../../../packages/core/src/reservationPolicy";
 
@@ -4294,7 +4295,7 @@ export function RoadTimesheet({
       )}
 
       {step === "PICK_CAR" && (
-        <>
+        <div className="road-picker">
           <div className="step-badge">🚙 АВТО</div>
           <div className="list">
             {carsInPickOrder.map((c) => {
@@ -4310,7 +4311,8 @@ export function RoadTimesheet({
               return (
                 <button
                   key={c.id}
-                  className={`cell ${carId === c.id ? "selected" : ""}`}
+                  aria-pressed={carId === c.id}
+                  className={`cell road-car-cell ${carId === c.id ? "selected" : ""}`}
                   onClick={() => {
                     if (takenBy || lockedByPlan) return;
                     if (c.id !== carId) {
@@ -4323,10 +4325,10 @@ export function RoadTimesheet({
                   disabled={!!takenBy || lockedByPlan}
                   style={takenBy || lockedByPlan ? { opacity: 0.4 } : undefined}
                 >
-                  <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <span className="setup-icon accent-blue">🚙</span>
+                  <span className="road-car-label" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <span className="setup-icon accent-blue"><span className="road-classic-label">🚙</span><CarBrandIcon name={c.name} /></span>
                     <span className="cell-title">
-                      {c.name} {c.plate ? <span className="hint">{c.plate}</span> : null}
+                      {c.name} {c.plate ? <span className="hint road-car-plate">{c.plate}</span> : null}
                     </span>
                   </span>
                   {takenBy ? (
@@ -4336,12 +4338,13 @@ export function RoadTimesheet({
                   ) : c.id === lastTripCarId ? (
                     <span className="badge">минулого разу</span>
                   ) : null}
+                  {carId === c.id && <span className="road-new-label road-car-check" aria-hidden="true">✓</span>}
                 </button>
               );
             })}
           </div>
           <MainButton text="Далі → Одометр" onClick={() => setStep("ODO_START")} disabled={!carId} />
-        </>
+        </div>
       )}
 
       {step === "ODO_START" && (
@@ -4409,7 +4412,7 @@ export function RoadTimesheet({
       )}
 
       {step === "PICK_PEOPLE" && (
-        <>
+        <div className="road-picker">
           <div className="step-badge">👥 ЛЮДИ</div>
           <div className="section-title">Люди в поїздці</div>
           {/* Money, not styling: the brigadier's 20% is paid per object and
@@ -4513,9 +4516,11 @@ export function RoadTimesheet({
                         </span>
                       </button>
                       {expanded && (
-                        <div style={{ paddingLeft: 12 }}>
+                        <div className="road-picker-group" style={{ paddingLeft: 12 }}>
+                          <div className="road-picker-toolbar">
+                            <span className="badge road-new-label">{selectedCount}/{selectable.length}</span>
                           <button
-                            className={`bulk-select-btn ${allSelected ? "active" : ""}`}
+                            className={`bulk-select-btn road-action ${allSelected ? "active" : ""}`}
                             onClick={() => {
                               if (allSelected) {
                                 removeEmployeesFromTrip(
@@ -4535,6 +4540,7 @@ export function RoadTimesheet({
                           >
                             {allSelected ? "✕ Зняти всю бригаду" : "✓ Обрати всю бригаду"}
                           </button>
+                          </div>
                           {/* Role order comes from groupByBrigade; this only sinks
                               the people another brigade is holding, who can't be
                               picked at all, below the ones who can. */}
@@ -4550,14 +4556,15 @@ export function RoadTimesheet({
                             return (
                               <button
                                 key={emp.id}
-                                className={`cell ${checked ? "selected" : ""}`}
+                                aria-pressed={checked}
+                                className={`cell road-person-cell ${checked ? "selected" : ""}`}
                                 onClick={() => toggleEmployee(emp.id)}
                                 disabled={!!busyBy || lockedByPlan}
                                 style={busyBy || lockedByPlan ? { opacity: 0.4 } : undefined}
                               >
                                 <span className="cell-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
                                   <span className={`checkbox ${checked ? "checked" : ""}`}>{checked ? "✓" : ""}</span>
-                                  {shortName(emp.name)}
+                                  <span className="road-person-name">{shortName(emp.name)}{!busyBy && <span className="road-new-label road-person-role">{employeeRole(emp)}</span>}</span>
                                 </span>
                                 <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
                                   {plannedBy && !busyBy && (
@@ -4566,7 +4573,7 @@ export function RoadTimesheet({
                                   {busyBy ? (
                                     <span className="badge warn">🔒 {surnameInitial(busyBy)}</span>
                                   ) : (
-                                    <span className={roleTagClass(employeeRole(emp))}>{employeeRole(emp)}</span>
+                                    <span className={`road-classic-label ${roleTagClass(employeeRole(emp))}`}>{employeeRole(emp)}</span>
                                   )}
                                 </span>
                               </button>
@@ -4590,11 +4597,11 @@ export function RoadTimesheet({
               />
             </>
           )}
-        </>
+        </div>
       )}
 
       {step === "PICK_OBJECTS" && (
-        <>
+        <div className="road-picker">
           <div className="step-badge">📍 ОБʼЄКТИ</div>
           <div className="section-title">Обʼєкти маршруту</div>
           {plans.length > 0 && (
@@ -4638,14 +4645,17 @@ export function RoadTimesheet({
                     </span>
                   </button>
                   {expanded && (
-                    <div style={{ paddingLeft: 12 }}>
-                      <button className={`bulk-select-btn ${allSelected ? "active" : ""}`} onClick={() => toggleAllInCity(g.members)}>
+                    <div className="road-picker-group" style={{ paddingLeft: 12 }}>
+                          <div className="road-picker-toolbar">
+                            <span className="badge road-new-label">{selectedCount}/{g.members.length}</span>
+                      <button className={`bulk-select-btn road-action ${allSelected ? "active" : ""}`} onClick={() => toggleAllInCity(g.members)}>
                         {allSelected ? "✕ Зняти всі в місті" : "✓ Обрати всі в місті"}
                       </button>
+                          </div>
                       {g.members.map((obj) => {
                         const checked = plans.some((p) => p.objectId === obj.id);
                         return (
-                          <button key={obj.id} className={`cell ${checked ? "selected" : ""}`} onClick={() => toggleRouteObject(obj)}>
+                          <button key={obj.id} aria-pressed={checked} className={`cell ${checked ? "selected" : ""}`} onClick={() => toggleRouteObject(obj)}>
                             <span className="cell-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
                               <span className={`checkbox ${checked ? "checked" : ""}`}>{checked ? "✓" : ""}</span>
                               {obj.name}
@@ -4660,11 +4670,11 @@ export function RoadTimesheet({
             })}
           </div>
           <MainButton text="Зберегти" onClick={() => setStep("HUB")} />
-        </>
+        </div>
       )}
 
       {step === "PLAN" && (
-        <>
+        <div className="road-picker">
           <div className="step-badge">🧱 РОБОТИ</div>
           <div className="section-title">Роботи на обʼєктах</div>
           <div className="hint" style={{ padding: "0 16px 8px" }}>
@@ -4693,7 +4703,7 @@ export function RoadTimesheet({
           </div>
           {!plans.length && <div className="empty-state">Спочатку оберіть обʼєкти маршруту</div>}
           <MainButton text="Зберегти" onClick={() => setStep("HUB")} />
-        </>
+        </div>
       )}
 
       {step === "PLAN_WORKS" && planObjectId && (

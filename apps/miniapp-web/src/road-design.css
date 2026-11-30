@@ -3,7 +3,7 @@
   display: none;
 }
 
-[data-design="new"] :is(.road-index, .road-hub) {
+[data-design="new"] :is(.road-index, .road-hub, .road-picker) {
   --road-text: #555d58;
   --road-title: #343d37;
   --road-surface: #fff;
@@ -11,7 +11,7 @@
   --road-danger: #a9232e;
 }
 
-:root[data-design="new"][data-theme="dark"] :is(.road-index, .road-hub) {
+:root[data-design="new"][data-theme="dark"] :is(.road-index, .road-hub, .road-picker) {
   --road-text: #bbcbc0;
   --road-title: #e5f3e9;
   --road-surface: var(--tg-secondary-bg);
@@ -19,15 +19,15 @@
   --road-danger: #ff8a83;
 }
 
-[data-design="new"] :is(.road-index, .road-hub) .road-classic-label {
+[data-design="new"] :is(.road-index, .road-hub, .road-picker) .road-classic-label {
   display: none;
 }
 
-[data-design="new"] :is(.road-index, .road-hub) .road-new-label {
+[data-design="new"] :is(.road-index, .road-hub, .road-picker) .road-new-label {
   display: inline;
 }
 
-[data-design="new"] :is(.road-index, .road-hub) .road-icon {
+[data-design="new"] :is(.road-index, .road-hub, .road-picker) .road-icon {
   display: inline-block;
   width: 1.15em;
   height: 1.15em;
@@ -35,7 +35,7 @@
   flex: none;
 }
 
-[data-design="new"] :is(.road-index, .road-hub) .section-title {
+[data-design="new"] :is(.road-index, .road-hub, .road-picker) .section-title {
   color: var(--road-title);
   font-size: 16px;
   font-weight: 600;
@@ -88,7 +88,7 @@
   font-weight: 500 !important;
 }
 
-[data-design="new"] :is(.road-index, .road-hub) .road-action {
+[data-design="new"] :is(.road-index, .road-hub, .road-picker) .road-action {
   min-height: 36px;
   padding: 5px 10px;
   border: 1px solid var(--road-line);
@@ -99,11 +99,11 @@
   overflow-wrap: anywhere;
 }
 
-[data-design="new"] :is(.road-index, .road-hub) .road-action:active {
+[data-design="new"] :is(.road-index, .road-hub, .road-picker) .road-action:active {
   background: var(--design-pressed);
 }
 
-[data-design="new"] :is(.road-index, .road-hub) .road-action.selected {
+[data-design="new"] :is(.road-index, .road-hub, .road-picker) .road-action.selected {
   background: var(--tg-button);
   color: var(--tg-button-text);
 }
@@ -133,7 +133,7 @@
   font-weight: 500;
 }
 
-[data-design="new"] :is(.road-index, .road-hub) .main-button button {
+[data-design="new"] :is(.road-index, .road-hub, .road-picker) .main-button button {
   min-height: 42px;
   padding: 8px 12px;
 }
@@ -202,4 +202,72 @@
 
 [data-design="new"] .road-setup .cell:disabled {
   opacity: 0.65;
+}
+
+[data-design="new"] .road-picker .list .cell {
+  min-height: 46px;
+  padding: 6px 12px;
+  gap: 8px;
+}
+
+[data-design="new"] .road-picker .cell-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-design="new"] .road-picker .checkbox {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+
+[data-design="new"] .road-picker-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 12px;
+}
+
+[data-design="new"] .road-picker-toolbar .road-action {
+  width: auto;
+  margin: 0 0 0 auto;
+}
+
+[data-design="new"] .road-picker .road-person-name {
+  min-width: 0;
+}
+
+[data-design="new"] .road-picker :is(.road-person-role, .road-car-plate) {
+  display: block;
+  color: var(--road-text);
+  font-size: 12px;
+}
+
+[data-design="new"] .road-picker .road-car-cell {
+  flex-wrap: nowrap;
+}
+
+[data-design="new"] .road-picker .road-car-label {
+  flex: 1;
+  min-width: 0;
+  margin-left: 0;
+}
+
+[data-design="new"] .road-car-label .setup-icon {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  color: var(--tg-link);
+  flex-shrink: 0;
+}
+
+[data-design="new"] .road-car-label .road-icon {
+  width: 22px;
+  height: 22px;
+}
+
+[data-design="new"] .road-picker .road-car-check {
+  color: var(--tg-link);
+  margin-left: 0;
 }
