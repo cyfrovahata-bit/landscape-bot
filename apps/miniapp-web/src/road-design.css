@@ -89,8 +89,8 @@
 }
 
 [data-design="new"] .road-index .road-action {
-  min-height: 44px;
-  padding: 7px 11px;
+  min-height: 36px;
+  padding: 5px 10px;
   border: 1px solid var(--road-line);
   border-radius: 10px;
   background: var(--road-surface);
@@ -117,15 +117,23 @@
 }
 
 [data-design="new"] .road-plan-actions > button {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+  max-width: 100%;
 }
 
 [data-design="new"] .road-index .road-create {
   width: 100%;
+  min-height: 38px;
+  margin: 0;
   border-color: var(--tg-link);
 }
 
 [data-design="new"] .road-current .road-resume {
   color: var(--tg-link);
   font-weight: 500;
+}
+
+[data-design="new"] .road-index .main-button button {
+  min-height: 42px;
+  padding: 8px 12px;
 }
