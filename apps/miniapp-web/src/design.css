@@ -124,7 +124,7 @@
 /* Shared surfaces and actions for screens migrated to the new design. */
 [data-design="new"] {
   --design-muted: #555d58;
-  --design-caption: #69766e;
+  --design-caption: #748078;
   --design-title: #343d37;
   --design-surface: #fff;
   --design-line: #dce2dd;
