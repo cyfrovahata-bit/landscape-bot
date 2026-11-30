@@ -4707,7 +4707,7 @@ export function RoadTimesheet({
       )}
 
       {step === "PLAN_WORKS" && planObjectId && (
-        <>
+        <div className="road-picker">
           <div className="step-badge">{planFor(planObjectId).objectName.toUpperCase()} · РОБОТИ</div>
           <div className="section-title">Вибір робіт</div>
           {planFor(planObjectId).works.length > 0 && (
@@ -4828,7 +4828,7 @@ export function RoadTimesheet({
             }}
             disabled={!planFor(planObjectId).works.length}
           />
-        </>
+        </div>
       )}
 
       {step === "PLAN_VOLUMES" && planObjectId && !planVolumeWorkId && (

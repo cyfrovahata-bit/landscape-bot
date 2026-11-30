@@ -43,7 +43,9 @@
   letter-spacing: normal;
 }
 
-[data-design="new"] .road-index :is(.road-plan, .road-current) {
+[data-design="new"] .road-index :is(.road-plan, .road-current),
+[data-design="new"] .road-hub :is(.road-repeat, .road-setup),
+[data-design="new"] .road-picker :is(.list, .picked-panel, .search-box) {
   background: var(--road-surface);
   border: 1px solid var(--road-line);
   border-radius: var(--design-radius);
@@ -139,9 +141,6 @@
 }
 
 [data-design="new"] .road-hub :is(.road-repeat, .road-setup) {
-  background: var(--road-surface);
-  border: 1px solid var(--road-line);
-  border-radius: var(--design-radius);
   margin-inline: 12px;
 }
 
