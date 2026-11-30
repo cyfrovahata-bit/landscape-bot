@@ -3989,10 +3989,12 @@ export function RoadTimesheet({
       />
       {/* Заголовок і «редагувати поїздку» в один рядок: вони про одне й те
           саме, а окремим рядком кнопка з'їдала висоту екрана без потреби. */}
-      <div className="header header-row">
+      <div className={`header header-row${step === "DRIVE" ? " road-drive-header" : ""}`}>
         <h1>Дорожній табель</h1>
         {step === "DRIVE" && (
-          <button className="back-btn" onClick={() => setStep("HUB")}>✏️ Редагувати поїздку</button>
+          <button className="back-btn design-action road-drive-edit" onClick={() => setStep("HUB")}>
+            <RoadIcon name="edit" legacy="✏️" /> Редагувати поїздку
+          </button>
         )}
       </div>
 
@@ -5121,21 +5123,20 @@ export function RoadTimesheet({
       )}
 
       {step === "DRIVE" && nextUnvisited && !driveHeadingTo && (
-        <>
+        <div className="road-picker road-destination design-controls">
           {plans.some((p) => p.objectId === (atObjectId || carAtObjectId)) && (
             <div className="list">
               <button
                 className="cell"
                 onClick={() => openObjectMenu(atObjectId || carAtObjectId)}
               >
-                <span className="cell-title">📍 До поточного обʼєкта</span>
+                <span className="cell-title"><RoadIcon name="pin" legacy="📍" /> До поточного обʼєкта</span>
                 <span className="cell-sub">Без виїзду автомобілем</span>
               </button>
             </div>
           )}
-          <div style={{ textAlign: "center" }}>
-            <div className="step-badge">🚗 КУДИ ЇДЕМО?</div>
-          </div>
+          <div className="step-badge road-classic-label">🚗 КУДИ ЇДЕМО?</div>
+          <div className="section-title road-new-label">Куди їдемо?</div>
           <div className="hint" style={{ padding: "8px 16px", textAlign: "center" }}>
             Оберіть обʼєкт — з цієї миті піде час у дорозі.
           </div>
@@ -5152,7 +5153,7 @@ export function RoadTimesheet({
                 }}
               >
                 <span className="cell-title">
-                  {p.noWork ? "⏭" : p.visited ? "✅" : "📍"} {p.objectName}
+                  {p.noWork ? "⏭" : p.visited ? "✅" : <RoadIcon name="pin" legacy="📍" />} {p.objectName}
                 </span>
                 <span className="badge">
                   {p.noWork
@@ -5168,7 +5169,7 @@ export function RoadTimesheet({
               </button>
             ))}
           </div>
-        </>
+        </div>
       )}
 
       {step === "DRIVE" && (!nextUnvisited || driveHeadingTo) && (

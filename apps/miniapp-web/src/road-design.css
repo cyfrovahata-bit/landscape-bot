@@ -312,3 +312,41 @@
   color: var(--design-muted);
   overflow-wrap: anywhere;
 }
+
+[data-design="new"] .road-drive-header {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 8px;
+  gap: 6px;
+}
+
+[data-design="new"] .road-drive-header h1 {
+  margin: 0;
+  font-size: clamp(15px, 4.5vw, 20px);
+  white-space: nowrap;
+}
+
+[data-design="new"] .road-drive-edit {
+  flex-shrink: 0;
+  font-size: clamp(11px, 3.2vw, 14px);
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+
+[data-design="new"] .road-drive-edit .road-classic-label {
+  display: none;
+}
+
+[data-design="new"] .road-drive-edit .road-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+}
+
+[data-design="new"] .road-destination .section-title.road-new-label {
+  display: block;
+  padding-top: 6px;
+}
