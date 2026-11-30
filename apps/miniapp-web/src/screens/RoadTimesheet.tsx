@@ -4348,20 +4348,24 @@ export function RoadTimesheet({
       )}
 
       {step === "ODO_START" && (
-        <>
-          <div className="step-badge">🚙 ОДОМЕТР НА СТАРТІ</div>
+        <div className="road-odometer road-picker design-controls">
+          <div className="step-badge road-classic-label">🚙 ОДОМЕТР НА СТАРТІ</div>
+          <div className="section-title road-new-label">Одометр на старті</div>
           {/* Which car this reading belongs to. The picker is one back-tap
               away, but the number being typed here is meaningless without
               knowing whose odometer it is -- and a wrong car is only caught
               at this screen, before the reservation is taken. */}
           <div className="list">
-            <div className="cell">
-              <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span className="setup-icon accent-blue">🚙</span>
+            <div className="cell road-car-cell">
+              <span className="road-car-label" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span className="setup-icon accent-blue">
+                  <span className="road-classic-label">🚙</span>
+                  <CarBrandIcon name={cars.find((c) => c.id === carId)?.name ?? carId} />
+                </span>
                 <span className="cell-title">
                   {cars.find((c) => c.id === carId)?.name ?? carId}{" "}
                   {cars.find((c) => c.id === carId)?.plate ? (
-                    <span className="hint">{cars.find((c) => c.id === carId)?.plate}</span>
+                    <span className="hint road-car-plate">{cars.find((c) => c.id === carId)?.plate}</span>
                   ) : null}
                 </span>
               </span>
@@ -4369,7 +4373,7 @@ export function RoadTimesheet({
           </div>
           {lastOdometer[carId] !== undefined && (
             <div className="chip-row">
-              <button className="chip" onClick={() => setOdoStart(String(lastOdometer[carId]))}>
+              <button className="chip design-action" onClick={() => setOdoStart(String(lastOdometer[carId]))}>
                 ↩︎ Підставити {lastOdometer[carId]} км
               </button>
             </div>
@@ -4408,7 +4412,7 @@ export function RoadTimesheet({
             }}
             disabled={!odoStart || uploadingPhoto || (lastOdometer[carId] !== undefined && Number(odoStart) < lastOdometer[carId])}
           />
-        </>
+        </div>
       )}
 
       {step === "PICK_PEOPLE" && (

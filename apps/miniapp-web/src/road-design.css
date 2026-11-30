@@ -249,3 +249,28 @@
 [data-design="new"] .road-picker .cell:has(> .cell-title):has(> .badge, > span > .badge) > :last-child {
   flex-shrink: 0;
 }
+
+[data-design="new"] .road-odometer .section-title.road-new-label {
+  display: block;
+  padding-block: 6px;
+}
+
+[data-design="new"] .road-odometer .big-number {
+  padding: 8px 12px 4px;
+  font-size: clamp(28px, 8vw, 34px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+[data-design="new"] .road-odometer .chip-row {
+  padding-block: 6px 0;
+}
+
+[data-design="new"] .road-odometer .keypad {
+  padding-block: 6px;
+}
+
+[data-design="new"] .road-odometer .keypad-row {
+  margin-bottom: 6px;
+}

@@ -171,3 +171,14 @@
   padding: 8px 12px;
 }
 
+
+[data-design="new"] .design-controls .keypad-key {
+  min-height: 44px;
+  padding: 6px 4px;
+  border-color: var(--design-line);
+  background: var(--design-surface);
+}
+
+[data-design="new"] .design-controls .keypad-key:active {
+  background: var(--design-pressed);
+}
