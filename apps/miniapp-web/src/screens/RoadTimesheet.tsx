@@ -14,7 +14,7 @@ import { onAppResume } from '../lib/resume';
 import { alertDialog, ask3Dialog, askDialog, confirmDialog, haptic, useTelegramBackButton } from "../lib/telegram";
 import { employeeRole, initials, roleAccent, groupByBrigade, shortName, surnameInitial, roleTagClass, roleRank, findMyEmployeeId, type EmployeeRole } from "../lib/employee";
 import { groupWorks } from "../lib/works";
-import { WorkPickerLabel } from "../components/WorkPickerLabel";
+import { WorkPickerLabel, WorkPickerText } from "../components/WorkPickerLabel";
 import { works as nWorks, people as nPeople, objects as nObjects, plural } from "../lib/plural";
 import { saveDraft, clearDraft } from "../lib/draft";
 import { BackRow } from "../components/BackRow";
@@ -4761,7 +4761,7 @@ export function RoadTimesheet({
                           <div key={sg.id}>
                             <button className="cell subcat-cell" onClick={() => setExpandedWorkSubcategoryId(subExpanded ? null : sg.id)}>
                               <span className="cell-title">
-                                {subExpanded ? "▾" : "▸"} {sg.title}
+                                {subExpanded ? "▾" : "▸"} <WorkPickerText name={sg.title} />
                               </span>
                               <span className="badge">
                                 {subSelected}/{sg.members.length}

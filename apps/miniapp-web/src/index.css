@@ -183,6 +183,8 @@ body {
   margin-top: 2px;
   color: var(--tg-hint);
   font-size: 12px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
   white-space: pre-line;
 }
 
@@ -1240,13 +1242,16 @@ body {
    between them made it worse. This one reads as a level down: a rule down its
    left edge, smaller and lighter type. */
 .cell.subcat-cell {
+  flex-wrap: nowrap;
+  min-height: 44px;
+  padding: 7px 12px;
   border-left: 3px solid var(--tg-border);
   background: transparent;
 }
 
 .cell.subcat-cell .cell-title {
   font-size: 14px;
-  color: var(--tg-hint);
+  color: inherit;
   font-weight: 600;
 }
 
