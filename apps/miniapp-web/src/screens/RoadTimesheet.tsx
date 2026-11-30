@@ -5173,14 +5173,14 @@ export function RoadTimesheet({
       )}
 
       {step === "DRIVE" && (!nextUnvisited || driveHeadingTo) && (
-        <>
-          <div style={{ textAlign: "center" }}>
+        <div className="road-picker road-active-trip design-controls">
+          <div style={{ textAlign: "center" }} className="road-classic-label">
             <div className="step-badge">🚗 ПОЇЗДКА</div>
           </div>
           {/* Машина ліворуч, годинник праворуч. Дорога під колесами біжить,
               поки сегмент іде, і завмирає, коли бус стоїть — видно з одного
               погляду, чи час зараз рахується, без жодного підпису. */}
-          <div className="drive-hero">
+          <div className="drive-hero design-surface">
             <div className={`drive-road ${drivingSegmentStartedAt ? "moving" : ""}`}>
               <span className="drive-car">🚗</span>
             </div>
@@ -5203,7 +5203,7 @@ export function RoadTimesheet({
             </div>
           )}
           {driveHeadingTo && (
-            <div className="hint drive-destination">Прямуємо до 📍 {driveHeadingTo.objectName}</div>
+            <div className="hint drive-destination">Прямуємо до <RoadIcon name="pin" legacy="📍" /> {driveHeadingTo.objectName}</div>
           )}
           {/* Дві дії поїздки -- обидві рідкісні, тож маленькі, приглушені й
               під пунктом призначення, а не окремою секцією над маршрутом,
@@ -5211,7 +5211,7 @@ export function RoadTimesheet({
           <div className="drive-actions">
             {driveHeadingTo && (
               <button
-                className="chip chip-sm chip-ghost"
+                className="chip chip-sm chip-ghost design-action"
                 onClick={() => {
                   // Back to choosing: the clock pauses again until the new
                   // destination is picked, exactly as when leaving base.
@@ -5219,11 +5219,11 @@ export function RoadTimesheet({
                   setHeadingToObjectId("");
                 }}
               >
-                🔀 Зміна маршруту
+                <RoadIcon name="repeat" legacy="🔀" /> Зміна маршруту
               </button>
             )}
-            <button className="chip chip-sm chip-ghost" onClick={() => setShowRoadsideActions((v) => !v)}>
-              🚏 {showRoadsideActions ? "Сховати" : "Підібрати/висадити"}
+            <button className="chip chip-sm chip-ghost design-action" onClick={() => setShowRoadsideActions((v) => !v)}>
+              <RoadIcon name="person" legacy="🚏" /> {showRoadsideActions ? "Сховати" : "Підібрати/висадити"}
             </button>
           </div>
 
@@ -5301,28 +5301,28 @@ export function RoadTimesheet({
               // тільки точніше, а дві позначки про одне читались як різні речі.
               const icon =
                 driveHeadingTo?.objectId === p.objectId ? (
-                  "🚗"
+                  <RoadIcon name="car" legacy="🚗" />
                 ) : p.visited ? (
                   <span className="obj-done">✓</span>
                 ) : (
-                  "📍"
+                  <RoadIcon name="pin" legacy="📍" />
                 );
               return (
                 <div className="list" key={p.objectId}>
                   <div className="cell-row">
-                    <button className="cell" onClick={() => setExpandedDriveObjectId(expanded ? null : p.objectId)}>
+                    <button className="cell" aria-expanded={expanded} onClick={() => setExpandedDriveObjectId(expanded ? null : p.objectId)}>
                       <span className="cell-title">
                         {expanded ? "▾" : "▸"} {icon} {p.objectName}
                       </span>
-                      <span style={{ display: "flex", gap: 6 }}>
+                      <span className="road-route-counts" style={{ display: "flex", gap: 6 }}>
                         {peopleTotal > 0 && (
                           <span className={`badge ${peopleBadge}`}>
-                            👤 {peopleHere}/{peopleTotal}
+                            <RoadIcon name="person" legacy="👤" /> {peopleHere}/{peopleTotal}
                           </span>
                         )}
                         {worksTotal > 0 && (
                           <span className={`badge ${worksBadge}`}>
-                            🛠 {worksGoing}/{worksTotal}
+                            <RoadIcon name="works" legacy="🛠" /> {worksGoing}/{worksTotal}
                           </span>
                         )}
                       </span>
@@ -5381,7 +5381,7 @@ export function RoadTimesheet({
           </div>
 
           {driveHeadingTo ? (
-            <MainButton text={`📍 Прибув: ${driveHeadingTo.objectName}`} onClick={() => arriveAt(driveHeadingTo.objectId)} />
+            <MainButton text={<><RoadIcon name="pin" legacy="📍" /> Прибув: {driveHeadingTo.objectName}</>} onClick={() => arriveAt(driveHeadingTo.objectId)} />
           ) : (
             <MainButton
               // Distinct label from the last-object "🏁 Повертатись на базу"
@@ -5401,7 +5401,7 @@ export function RoadTimesheet({
               }}
             />
           )}
-        </>
+        </div>
       )}
 
       {step === "ARRIVE_PICK" && (

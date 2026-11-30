@@ -350,3 +350,52 @@
   display: block;
   padding-top: 6px;
 }
+
+[data-design="new"] .road-active-trip .drive-hero {
+  margin: 0 12px;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+[data-design="new"] .road-active-trip .drive-road {
+  width: 66px;
+  height: 66px;
+  background: var(--design-header);
+  color: var(--tg-link);
+}
+
+[data-design="new"] .road-active-trip .drive-car {
+  font-size: 29px;
+}
+
+[data-design="new"] .road-active-trip .drive-road::after {
+  bottom: 16px;
+}
+
+[data-design="new"] .road-active-trip .drive-state {
+  color: var(--design-caption);
+  opacity: 1;
+  font-size: 12px;
+}
+
+[data-design="new"] .road-active-trip .drive-clock .timer-big {
+  font-size: clamp(24px, 8vw, 34px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-design="new"] .road-active-trip .drive-actions {
+  padding-block: 6px 10px;
+}
+
+[data-design="new"] .road-active-trip .drive-destination {
+  overflow-wrap: anywhere;
+}
+
+[data-design="new"] .road-active-trip .cell-row > .cell {
+  min-width: 0;
+}
+
+[data-design="new"] .road-active-trip .road-route-counts {
+  flex-shrink: 0;
+}
