@@ -4737,18 +4737,22 @@ export function RoadTimesheet({
                     <span className="cell-title">
                       {expanded ? "▾" : "▸"} {g.title}
                     </span>
-                    <span className="badge">
+                    {!expanded && <span className="badge">
                       {selectedCount}/{g.members.length}
-                    </span>
+                    </span>}
                   </button>
                   {expanded && (
                     <div style={{ paddingLeft: 12 }}>
-                      <button
-                        className={`bulk-select-btn ${allSelected ? "active" : ""}`}
-                        {...tapProps(() => toggleAllWorksInCategory(planObjectId, g.members))}
-                      >
-                        {allSelected ? "✕ Зняти всі в категорії" : "✓ Обрати всі в категорії"}
-                      </button>
+                      <div className="work-bulk-select-row">
+                        <span className="badge">{selectedCount}/{g.members.length}</span>
+                        <button
+                          className={`work-bulk-select-btn ${allSelected ? "active" : ""}`}
+                          aria-label={allSelected ? "Зняти всі в категорії" : "Обрати всі в категорії"}
+                          {...tapProps(() => toggleAllWorksInCategory(planObjectId, g.members))}
+                        >
+                          {allSelected ? "Зняти всі" : "Обрати всі"}
+                        </button>
+                      </div>
                       {/* Named subcategories lead: they are the structure of the
                           category, and a run of loose works before them buried
                           them somewhere down the list. Works that named no
@@ -4763,18 +4767,22 @@ export function RoadTimesheet({
                               <span className="cell-title">
                                 {subExpanded ? "▾" : "▸"} <WorkPickerText name={sg.title} />
                               </span>
-                              <span className="badge">
+                              {!subExpanded && <span className="badge">
                                 {subSelected}/{sg.members.length}
-                              </span>
+                              </span>}
                             </button>
                             {subExpanded && (
                               <div style={{ paddingLeft: 12 }}>
-                                <button
-                                  className={`bulk-select-btn ${subAllSelected ? "active" : ""}`}
-                                  {...tapProps(() => toggleAllWorksInCategory(planObjectId, sg.members))}
-                                >
-                                  {subAllSelected ? "✕ Зняти всі в підкатегорії" : "✓ Обрати всі в підкатегорії"}
-                                </button>
+                                <div className="work-bulk-select-row">
+                                  <span className="badge">{subSelected}/{sg.members.length}</span>
+                                  <button
+                                    className={`work-bulk-select-btn ${subAllSelected ? "active" : ""}`}
+                                    aria-label={subAllSelected ? "Зняти всі в підкатегорії" : "Обрати всі в підкатегорії"}
+                                    {...tapProps(() => toggleAllWorksInCategory(planObjectId, sg.members))}
+                                  >
+                                    {subAllSelected ? "Зняти всі" : "Обрати всі"}
+                                  </button>
+                                </div>
                                 {sg.members.map((w) => workPickerCell(planObjectId, w))}
                               </div>
                             )}
