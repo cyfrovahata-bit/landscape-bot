@@ -4,6 +4,7 @@ import { todayISO } from "../lib/date";
 import { confirmDialog, haptic, useTelegramBackButton } from "../lib/telegram";
 import { employeeRole, initials, roleAccent, groupByBrigade, shortName, type EmployeeRole, roleTagClass } from "../lib/employee";
 import { groupWorks } from "../lib/works";
+import { WorkPickerLabel } from "../components/WorkPickerLabel";
 import { plural, works as nWorks } from "../lib/plural";
 import { BackRow } from "../components/BackRow";
 import { MainButton } from "../components/MainButton";
@@ -215,11 +216,8 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
   function workCell(plan: RetroObject, w: Work) {
     const checked = plan.works.some((pw) => pw.workId === w.id);
     return (
-      <button key={w.id} className={`cell ${checked ? "selected" : ""}`} onClick={() => toggleWork(plan.objectId, w)}>
-        <span className="cell-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className={`checkbox ${checked ? "checked" : ""}`}>{checked ? "✓" : ""}</span>
-          {w.name}
-        </span>
+      <button key={w.id} aria-pressed={checked} className={`cell work-picker-cell ${checked ? "selected" : ""}`} onClick={() => toggleWork(plan.objectId, w)}>
+        <WorkPickerLabel work={w} checked={checked} />
         <span className="cell-sub">{w.unit ?? "од."}</span>
       </button>
     );

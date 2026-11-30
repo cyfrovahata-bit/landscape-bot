@@ -44,6 +44,7 @@ export const objects = pgTable("objects", {
 export const works = pgTable("works", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  description: text("description"),
   category: text("category"),
   // Optional second level under category -- null/empty means the work sits
   // directly in its category (see groupWorks on the client).

@@ -47,6 +47,7 @@ export const OBJECTS_HEADERS = {
 export const WORKS_HEADERS = {
   id: "ID",
   name: "НАЗВА",
+  description: "ОПИС РОБОТИ",
   category: "КАТЕГОРІЯ",
   // Optional second level under КАТЕГОРІЯ. Leave the cell empty and the work
   // simply sits directly in its category -- the pickers only split a category
