@@ -27,11 +27,11 @@ export {
   type AccountingSalaryPack,
   type AccountingRow,
 } from "./accountingRows.js";
-import { ACCOUNTING_HEADERS, accountingCellValues, type AccountingRow } from "./accountingRows.js";
+import { ACCOUNTING_HEADERS, ACCOUNTING_MODE_HEADER, accountingCellValues, type AccountingRow } from "./accountingRows.js";
 
 async function loadAccountingSheet() {
-  await ensureSheet(ACCOUNTING_SHEET, ACCOUNTING_HEADERS);
-  return loadSheet(ACCOUNTING_SHEET, "A:I");
+  await ensureSheet(ACCOUNTING_SHEET, [...ACCOUNTING_HEADERS, ACCOUNTING_MODE_HEADER]);
+  return loadSheet(ACCOUNTING_SHEET, "A:J");
 }
 
 async function hasAccountingRowsForKey(key: string) {
@@ -97,6 +97,9 @@ async function appendAccountingReportRows(rows: AccountingRow[]) {
   const actualHeaders = (sh.all[0] ?? []).map((v) => String(v ?? "").trim());
   if (ACCOUNTING_HEADERS.some((header, i) => actualHeaders[i] !== header)) {
     throw new Error('БУХЗВІТ: потрібні колонки №, Дата, Працівник, Об\'єкт, Роботи, Обсяг робіт, Одиниця виміру, Нарахування, Примітки. Додайте G «Одиниця виміру» перед експортом.');
+  }
+  if (rows.some(row => row.paymentMode) && actualHeaders[9] !== ACCOUNTING_MODE_HEADER) {
+    throw new Error('БУХЗВІТ: у колонці J потрібен заголовок «Режим оплати».');
   }
   const hasHeader = String(sh.all?.[0]?.[0] ?? "").trim() === ACCOUNTING_HEADERS[0];
   const existingDataRows = hasHeader ? Math.max(0, sh.all.length - 1) : sh.all.length;

@@ -37,6 +37,25 @@ type PendingItem = {
 };
 type PendingResponse = { items: PendingItem[]; reasons: Record<string, string> };
 
+const hourlyFields = [
+  { key: "brigadier", label: "Бригадирам" },
+  { key: "senior", label: "Старшим" },
+  { key: "worker", label: "Робітникам" },
+] as const;
+
+type HourlyRole = (typeof hourlyFields)[number]["key"];
+type HourlyRates = Record<HourlyRole, number>;
+type HourlyPreview = { salaryPacks: SalaryPack[]; roadAllowance: PendingItem["roadAllowance"]; hourlyRevision: string };
+type HourlyForm = {
+  rates: Record<HourlyRole, string>;
+  applied?: { rates: HourlyRates; preview: HourlyPreview; reportRevision: string; deductionsRevision: number };
+};
+
+function appliedHourly(it: PendingItem, form?: HourlyForm) {
+  const applied = form?.applied;
+  return applied?.reportRevision === it.reportRevision && applied.deductionsRevision === it.deductionsRevision ? applied : undefined;
+}
+
 function keyOf(it: PendingItem) {
   return `${it.date}|${it.foremanTgId}`;
 }
@@ -63,6 +82,7 @@ export function Approval({
   const [note, setNote] = useState("");
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
+  const [hourlyForms, setHourlyForms] = useState<Record<string, HourlyForm | undefined>>({});
   const [dirtyDeductions,setDirtyDeductions]=useState<Record<string,boolean>>({});
 
   const employeeById = new Map(employees.map((e) => [e.id, e]));
@@ -103,15 +123,54 @@ export function Approval({
     setNote("");
   }
 
+  async function applyHourly(it: PendingItem, form: HourlyForm) {
+    const key = keyOf(it);
+    const rates = {
+      brigadier: Number(form.rates.brigadier.trim().replace(",", ".")),
+      senior: Number(form.rates.senior.trim().replace(",", ".")),
+      worker: Number(form.rates.worker.trim().replace(",", ".")),
+    };
+    if (Object.values(rates).some(rate => !Number.isFinite(rate) || rate <= 0)) {
+      setError("Вкажіть додатну ставку за годину для кожної ролі.");
+      return;
+    }
+    setError(null);
+    setBusyKey(key);
+    try {
+      const preview = await api.post<HourlyPreview>("/api/road-timesheet/pending/hourly-preview", {
+        date: it.date, foremanTgId: it.foremanTgId, hourlyRates: rates,
+        reportRevision: it.reportRevision, deductionsRevision: it.deductionsRevision,
+      });
+      setHourlyForms(prev => ({
+        ...prev, [key]: { ...form, applied: { rates, preview, reportRevision: it.reportRevision, deductionsRevision: it.deductionsRevision } },
+      }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
   async function approve(it: PendingItem) {
     if (dirtyDeductions[keyOf(it)] || it.deductionError) {setError("Збережіть відрахування перед затвердженням.");return;}
+    const form = hourlyForms[keyOf(it)];
+    const applied = appliedHourly(it, form);
+    if (form && !applied) {
+      setError("Спочатку застосуйте погодинні ставки.");
+      return;
+    }
     const ok = await confirmDialog(`Затвердити день ${it.date} для ${it.foremanName}?`);
     if (!ok) return;
     setBusyKey(keyOf(it));
     try {
-      await api.post("/api/road-timesheet/pending/approve", { date: it.date, foremanTgId: it.foremanTgId, deductionsRevision: it.deductionsRevision, reportRevision: it.reportRevision });
+      const result = await api.post<{ accountingExported: boolean }>("/api/road-timesheet/pending/approve", {
+        date: it.date, foremanTgId: it.foremanTgId, deductionsRevision: it.deductionsRevision, reportRevision: it.reportRevision,
+        ...(applied ? { hourlyRates: applied.rates, hourlyRevision: applied.preview.hourlyRevision } : {}),
+      });
+      setHourlyForms(prev => ({ ...prev, [keyOf(it)]: undefined }));
       haptic("success");
       await load();
+      if (applied && result.accountingExported === false) setError("Звіт затверджено, але запис у БУХЗВІТ не підтверджено.");
     } catch (e) {
       setError((e as Error).message);
       haptic("error");
@@ -132,6 +191,7 @@ export function Approval({
     setBusyKey(keyOf(it));
     try {
       await api.post("/api/road-timesheet/pending/delete", { date: it.date, foremanTgId: it.foremanTgId });
+      setHourlyForms(prev => ({ ...prev, [keyOf(it)]: undefined }));
       haptic("success");
       await load();
     } catch (e) {
@@ -146,6 +206,7 @@ export function Approval({
     setBusyKey(keyOf(it));
     try {
       await api.post("/api/road-timesheet/pending/return", { date: it.date, foremanTgId: it.foremanTgId, reasonCode, note });
+      setHourlyForms(prev => ({ ...prev, [keyOf(it)]: undefined }));
       haptic("success");
       closeReturnForm();
       await load();
@@ -188,7 +249,10 @@ export function Approval({
           {data.items.map((it) => {
             const key = keyOf(it);
             const expanded = expandedKey === key;
-            const fund = it.salaryPacks.reduce((a, p) => a + p.objectTotal, 0);
+            const hourlyForm = hourlyForms[key];
+            const applied = appliedHourly(it, hourlyForm);
+            const salaryPacks = applied?.preview.salaryPacks ?? it.salaryPacks;
+            const fund = salaryPacks.reduce((a, p) => a + p.objectTotal, 0);
             const busy = busyKey === key;
             return (
               <div key={key} className={`approval-card ${expanded ? "open" : ""}`}>
@@ -233,7 +297,7 @@ export function Approval({
                         </div>
                         <div className="approval-row">
                           <div className="approval-row-main">
-                            <span className="approval-row-name">💰 {it.deductionTotal ? "Фонд після відрахувань" : "Фонд робіт (обсяг × тариф)"}</span>
+                            <span className="approval-row-name">💰 {it.deductionTotal ? "Фонд після відрахувань" : applied ? "Погодинна оплата" : "Фонд робіт (обсяг × тариф)"}</span>
                             <span className="approval-nums">
                               <span className="badge badge-sm ok">{Math.round(fund * 100) / 100} грн</span>
                             </span>
@@ -253,7 +317,7 @@ export function Approval({
                       📍 Обʼєкти та нарахування
                     </div>
                     {it.objects.map((o) => {
-                      const pack = it.salaryPacks.find((p) => p.objectId === o.objectId);
+                      const pack = salaryPacks.find((p) => p.objectId === o.objectId);
                       return (
                         <div key={o.objectId} className="approval-object">
                           <div className="approval-object-head">
@@ -323,7 +387,7 @@ export function Approval({
                                           {/* Червоне = ці години не в поділі: або їх
                                               нема, або менше мінімуму. Саме тому в
                                               людини поруч може стояти 0 грн. */}
-                                          <span className={`badge badge-sm ${r.hours >= MIN_PAID_HOURS ? "" : "danger"}`}>
+                                          <span className={`badge badge-sm ${applied || r.hours >= MIN_PAID_HOURS ? "" : "danger"}`}>
                                             {fmtHours(r.hours)}
                                           </span>
                                           {r.coefTotal !== 1 && <span className="badge badge-sm warn">к{r.coefTotal}</span>}
@@ -365,6 +429,45 @@ export function Approval({
                         } finally {setBusyKey(null);}
                       }}/>
 
+                    {isAdmin && (
+                      <div className="approval-payment">
+                        <div className="approval-sub">Режим оплати</div>
+                        <div className="approval-payment-options" role="group" aria-label="Режим оплати">
+                          <button className={`chip ${hourlyForm ? "" : "selected"}`} aria-pressed={!hourlyForm} disabled={busy}
+                            onClick={() => setHourlyForms(prev => ({ ...prev, [key]: undefined }))}>
+                            За обсягом
+                          </button>
+                          <button className={`chip ${hourlyForm ? "selected" : ""}`} aria-pressed={!!hourlyForm} disabled={busy}
+                            onClick={() => setHourlyForms(prev => ({
+                              ...prev, [key]: prev[key] ?? { rates: { brigadier: "", senior: "", worker: "" } },
+                            }))}>
+                            Погодинно
+                          </button>
+                        </div>
+                        {hourlyForm && (
+                          <div className="approval-hourly-fields">
+                            {hourlyFields.map(field => (
+                              <label key={field.key} className="field">
+                                {field.label}, грн/год
+                                <input inputMode="decimal" value={hourlyForm.rates[field.key]} disabled={busy}
+                                  onChange={event => {
+                                    const value = event.target.value;
+                                    setHourlyForms(prev => ({
+                                      ...prev, [key]: { rates: { ...hourlyForm.rates, [field.key]: value } },
+                                    }));
+                                  }} />
+                              </label>
+                            ))}
+                            <button className="chip selected" disabled={busy || dirtyDeductions[key] || !!it.deductionError}
+                              onClick={() => applyHourly(it, hourlyForm)}>
+                              Застосувати
+                            </button>
+                            {applied && <span className="hint" role="status">Ставки застосовано · {Math.round(fund * 100) / 100} грн за роботи</span>}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     {returningKey === key ? (
                       <div style={{ marginTop: 12 }}>
                         <div className="hint" style={{ fontWeight: 600, marginBottom: 6 }}>
@@ -401,9 +504,9 @@ export function Approval({
                         <button
                           className="chip selected"
                           onClick={() => approve(it)}
-                          disabled={busy || dirtyDeductions[key] || !!it.deductionError}
+                          disabled={busy || dirtyDeductions[key] || !!it.deductionError || (!!hourlyForm && !applied)}
                         >
-                          {busy ? "…" : "✅ Підтвердити"}
+                          {busy ? "…" : "✅ Затвердити"}
                         </button>
                         <button
                           className="chip danger-btn"

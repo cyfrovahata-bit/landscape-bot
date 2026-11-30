@@ -223,3 +223,20 @@ test("A:I: числова дата, обсяг у F, одиниця у G, гро
   assert.deepEqual(values, [42, 46279, "Іванов І.", "Рікка", "Стрижка газону", 7.96, "м²", 700, base.foremanName]);
   assert.throws(() => accountingCellValues({ ...row, date: "2026-02-30" }, 1), /Некоректна дата/);
 });
+
+test("погодинний експорт пише одну грошову суму за об’єкт, режим у J і зберігає службові рядки", () => {
+  const rows = rowsOf({
+    paymentMode: "Погодинно",
+    objects: [],
+    salaryPacks: [{ ...base.salaryPacks[0], rows: [{ ...base.salaryPacks[0].rows[0], hours: 7, pay: 1680 }] }],
+    hoursByObject: new Map([["o1", new Map([["e1", 7]])]]),
+    roadAllowancePerPerson: 100,
+  });
+  assert.deepEqual(rows.map((row, index) => accountingCellValues(row, index + 1).slice(4)), [
+    ["Погодинна оплата", 7, "год", 1680, base.foremanName, "Погодинно"],
+    ["Відпрацьовано годин", 7, "год", 0, base.foremanName, "Погодинно"],
+    ["Доплата за виїзд", "", "", 100, base.foremanName, "Погодинно"],
+  ]);
+  const [volume] = rowsOf({ paymentMode: "За обсягом" });
+  assert.deepEqual(accountingCellValues(volume, 1).slice(4), ["Стрижка газону", 10, "м²", 700, base.foremanName, "За обсягом"]);
+});

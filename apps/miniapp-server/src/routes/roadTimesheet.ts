@@ -1,3 +1,4 @@
+import { buildHourlyPacks, mergeSalaryPacks, readHourlyRates, type HourlyApproval, type HourlyRates } from "@landscape/core";
 import {buildApprovalReport,money} from "../lib/approvalReport.js";
 import { createReportDeductionsRouter } from "./reportDeductions.js";
 import { applyDeductions, deductionGroupsForTrips, type Deduction } from "@landscape/core";
@@ -484,6 +485,7 @@ export async function employeesHeldByCaller(tx: LockedTx, date: string, employee
 // a different car/crew/objects (e.g. before-lunch vs after-lunch) -- each of
 // those is its own tripSeq, shown and edited as its own collapsed report.
 type StoredTrip = {
+  hourlyApproval?: HourlyApproval;
   payrollVersion?: PayrollVersion;
   tripSeq: number;
   eventId: string;
@@ -516,6 +518,7 @@ async function fetchAllTrips(date: string, foremanTgId: number, executor: typeof
   for (const row of rows) {
     let payload: {
       tripSeq?: number;
+      hourlyApproval?: HourlyApproval;
       payrollVersion?: PayrollVersion;
       draftId?: string;
       reservationEffect?: string;
@@ -544,6 +547,7 @@ async function fetchAllTrips(date: string, foremanTgId: number, executor: typeof
       tripSeq,
       payrollVersion:payload.payrollVersion === 2 ? 2 : 1,
       eventId: row.eventId,
+      ...(row.status === "ЗАТВЕРДЖЕНО" && payload.hourlyApproval ? { hourlyApproval: payload.hourlyApproval } : {}),
       draftId: payload.draftId,
       reservationEffect: payload.reservationEffect,
       status: row.status,
@@ -1745,7 +1749,8 @@ roadTimesheetRouter.get("/submitted-today", async (req, res) => {
 
   // Pending edited drafts may temporarily exceed the saved cut; their money is masked.
   let adjusted = { ...combined, deductions: {items:[] as Deduction[],total:0,perEmployee:[] as {employeeId:string;amount:number}[]} };
-  try { adjusted = await applyReportDeductions(combined,date,foremanTgId,trips); }
+  const hourly = await approvedHourlyDay(trips, date, foremanTgId);
+  try { adjusted = hourly ? { ...adjusted, ...hourly } : await applyReportDeductions(combined,date,foremanTgId,trips); }
   catch(e) { if(trips.every(t=>t.status==='ЗАТВЕРДЖЕНО')) throw e; }
   res.json({
     found: true,
@@ -1776,6 +1781,7 @@ roadTimesheetRouter.get("/submitted-today", async (req, res) => {
       roadAllowance: combined.roadAllowance,
       salaryPacks: adjusted.salaryPacks,
       deductions: adjusted.deductions,
+      ...(hourly ? { paymentMode: hourly.paymentMode } : {}),
     },
   });
 });
@@ -1931,7 +1937,7 @@ roadTimesheetRouter.get("/pending", async (req, res) => {
   res.json({ items, reasons: RETURN_REASONS });
 });
 
-async function setDayStatus(date: string, foremanTgId: number, status: string, tx?: LockedTx) {
+async function setDayStatus(date: string, foremanTgId: number, status: string, tx?: LockedTx, hourly?: { eventId: string; approval: HourlyApproval }) {
   const rows = await (tx ?? db)
     .select()
     .from(schema.events)
@@ -1957,7 +1963,9 @@ async function setDayStatus(date: string, foremanTgId: number, status: string, t
           objectId: r.objectId ?? undefined,
           carId: r.carId ?? undefined,
           employeeIds: r.employeeIds ?? undefined,
-          payload: r.payload ?? undefined,
+          payload: r.eventId === hourly?.eventId
+            ? JSON.stringify({ ...JSON.parse(r.payload ?? "{}"), hourlyApproval: hourly.approval })
+            : r.payload ?? undefined,
           msgId: r.msgId ?? undefined,
         },
         tx,
@@ -1971,7 +1979,7 @@ async function setDayStatus(date: string, foremanTgId: number, status: string, t
  * payroll -- computed ONCE and shared by everything that reports on an
  * approved day, so the accountant's БУХЗВІТ rows and the summary the foreman
  * receives can never disagree about the same day's money. */
-async function computeApprovedDayTotals(trips: StoredTrip[], foremanTgId?: number, date?: string, executor: typeof db | LockedTx = db, strict = false) {
+async function computeApprovedDayTotals(trips: StoredTrip[], foremanTgId?: number, date?: string, executor: typeof db | LockedTx = db, strict = false, hourlyRates?: HourlyRates) {
   const mergedObjects = mergeObjects(trips.map((t) => t.objects));
   const unionEmployeeIds = [...new Set(trips.flatMap((t) => t.employeeIds))];
   const unionSelfTransportIds = [...new Set(trips.flatMap((t) => t.selfTransportIds ?? []))];
@@ -1985,6 +1993,11 @@ async function computeApprovedDayTotals(trips: StoredTrip[], foremanTgId?: numbe
   // upward here and pay a bigger allowance into БУХЗВІТ than the foreman was
   // shown when they submitted it.
   const totalExcludedKm = trips.reduce((acc, t) => acc + sumErrandKm(t.errands), 0);
+  if (hourlyRates && mergedObjects.some(object => object.sessions.some(session =>
+    !session.pickedUpAt || !(Date.parse(session.pickedUpAt) >= Date.parse(session.droppedAt))
+  ))) {
+    throw new ReservationConflictError("У звіті є сесія без коректного часу початку або завершення. Поверніть звіт на редагування.");
+  }
   const combined = await computePayroll({
     payrollVersion:payrollVersionForDay("",trips.map(t=>t.payrollVersion)),
     odoStart: 0,
@@ -1995,13 +2008,16 @@ async function computeApprovedDayTotals(trips: StoredTrip[], foremanTgId?: numbe
     excludedKm: totalExcludedKm,
     foremanTgId,
   });
+  if (hourlyRates) {
+    combined.salaryPacks = buildHourlyPacks(mergedObjects, combined.perObjectHours, combined.employeeById, hourlyRates);
+  }
   let adjusted = { ...combined, deductions: { items: [] as Deduction[], total: 0, perEmployee: [] as {employeeId:string;amount:number}[] }, deductionsRevision: 0 };
   let deductionError: string | undefined;
   if (date && foremanTgId) {
     try { adjusted = await applyReportDeductions(combined, date, foremanTgId, trips, executor); }
     catch (e) { if (strict) throw e; deductionError = (e as Error).message; }
   }
-  return { mergedObjects, unionEmployeeIds, unionSelfTransportIds, totalKm, totalExcludedKm, combined: adjusted, deductionError };
+  return { mergedObjects, unionEmployeeIds, unionSelfTransportIds, totalKm, totalExcludedKm, combined: adjusted, deductionError, hourlyRates };
 }
 
 async function applyReportDeductions(combined: Awaited<ReturnType<typeof computePayroll>>, date: string, owner: number, trips: StoredTrip[], executor: typeof db | LockedTx = db) {
@@ -2021,6 +2037,40 @@ async function applyReportDeductions(combined: Awaited<ReturnType<typeof compute
 }
 
 type ApprovedDayTotals = Awaited<ReturnType<typeof computeApprovedDayTotals>>;
+
+async function approvedHourlyDay(trips: StoredTrip[], date: string, owner: number) {
+  const approvals = trips.flatMap(trip => trip.hourlyApproval ? [trip.hourlyApproval] : []);
+  if (!approvals.length) return null;
+  const hourlyEventIds = new Set(approvals.flatMap(approval => approval.eventIds));
+  const otherTrips = trips.filter(trip => !hourlyEventIds.has(trip.eventId));
+  const other = otherTrips.length ? (await computeApprovedDayTotals(otherTrips, owner, date)).combined : null;
+  const groups = other ? [...approvals, other] : approvals;
+  const perEmployee = new Map<string, number>();
+  for (const group of groups) {
+    for (const { employeeId, amount } of group.deductions.perEmployee) {
+      perEmployee.set(employeeId, (perEmployee.get(employeeId) ?? 0) + Math.round(amount * 100));
+    }
+  }
+  return {
+    salaryPacks: mergeSalaryPacks(groups.map(group => group.salaryPacks)),
+    deductions: {
+      items: groups.flatMap(group => group.deductions.items),
+      total: groups.reduce((sum, group) => sum + Math.round(group.deductions.total * 100), 0) / 100,
+      perEmployee: [...perEmployee].map(([employeeId, cents]) => ({ employeeId, amount: cents / 100 })),
+    },
+    paymentMode: other ? "Змішано" : "Погодинно",
+  };
+}
+
+function hourlyApprovalRevision(totals: ApprovedDayTotals) {
+  return reportRevision({
+    rates: totals.hourlyRates,
+    salaryPacks: totals.combined.salaryPacks,
+    deductions: totals.combined.deductions,
+    roadAllowance: totals.combined.roadAllowance,
+  });
+}
+
 
 /** Builds and writes this day's payroll into the shared БУХЗВІТ report for the
  * accountant, split per work item (see buildAccountingRows) -- mirrors what
@@ -2052,6 +2102,7 @@ async function exportApprovedDayToAccounting(
       foremanName,
       objects: mergedObjects,
       salaryPacks: combined.salaryPacks,
+      paymentMode: totals.hourlyRates ? "Погодинно" : "За обсягом",
       roadAllowancePerPerson: combined.roadAllowance.perPerson,
       // Беремо з ТОГО САМОГО computePayroll, що дав суму доплати, а не
       // рахуємо кілометри тут удруге: інакше рядок у БУХЗВІТі міг би з часом
@@ -2094,11 +2145,41 @@ roadTimesheetRouter.use('/pending/deductions',createReportDeductionsRouter({
 }));
 
 /** POST /api/road-timesheet/pending/approve — admin-only. { date, foremanTgId } */
+roadTimesheetRouter.post("/pending/hourly-preview", async (req, res) => {
+  if (blockNonAdmin(req, res)) return;
+  const { date, foremanTgId } = req.body;
+  const rates = readHourlyRates(req.body.hourlyRates);
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isSafeInteger(foremanTgId) || !rates) {
+    res.status(400).json({ error: "Вкажіть три додатні ставки за годину з точністю до копійки." });
+    return;
+  }
+
+  const preview = await withLock(`reserve:${date}`, async tx => {
+    const trips = (await fetchAllTrips(date, foremanTgId, tx)).filter(trip => trip.status !== "ЗАТВЕРДЖЕНО");
+    if (!trips.length || reportRevision(trips) !== req.body.reportRevision) {
+      throw new ReservationConflictError("Звіт змінився. Оновіть список і перевірте суми.");
+    }
+    const totals = await computeApprovedDayTotals(trips, foremanTgId, date, tx, false, rates);
+    if (totals.combined.deductionsRevision !== req.body.deductionsRevision || totals.deductionError) {
+      throw new ReservationConflictError(totals.deductionError ?? "Відрахування змінилися. Оновіть список і перевірте суми.");
+    }
+    return { salaryPacks: totals.combined.salaryPacks, roadAllowance: totals.combined.roadAllowance,
+      hourlyRevision: hourlyApprovalRevision(totals) };
+  });
+  res.json(preview);
+});
+
 roadTimesheetRouter.post("/pending/approve", async (req, res) => {
   if (blockNonAdmin(req, res)) return;
   const { date, foremanTgId } = req.body as { date: string; foremanTgId: number };
   if (!date || !foremanTgId) {
     res.status(400).json({ error: "date and foremanTgId are required" });
+    return;
+  }
+
+  const hourlyRates = readHourlyRates(req.body.hourlyRates);
+  if (req.body.hourlyRates !== undefined && (!hourlyRates || typeof req.body.hourlyRevision !== "string")) {
+    res.status(400).json({ error: "Спочатку застосуйте погодинні ставки." });
     return;
   }
 
@@ -2132,8 +2213,23 @@ roadTimesheetRouter.post("/pending/approve", async (req, res) => {
     if (groups.some(g => g.items.length && g.sourceRevision !== reportRevision(pendingTrips))) {
       throw new ReservationConflictError('Бригадир змінив звіт після відрахувань. Перевірте й повторно збережіть відрахування.');
     }
-    if (groups.some(g=>g.items.length)) approvalTotals = await computeApprovedDayTotals(pendingTrips, foremanTgId, date, tx, true);
-    count = await setDayStatus(date, foremanTgId, "ЗАТВЕРДЖЕНО", tx);
+    let hourly: { eventId: string; approval: HourlyApproval } | undefined;
+    if (hourlyRates) {
+      if (req.body.reportRevision !== reportRevision(pendingTrips)) {
+        throw new ReservationConflictError("Звіт змінився. Оновіть список і повторно застосуйте ставки.");
+      }
+      approvalTotals = await computeApprovedDayTotals(pendingTrips, foremanTgId, date, tx, false, hourlyRates);
+      if (approvalTotals.deductionError || hourlyApprovalRevision(approvalTotals) !== req.body.hourlyRevision) {
+        throw new ReservationConflictError(approvalTotals.deductionError ?? "Розрахунок змінився. Повторно застосуйте ставки.");
+      }
+      hourly = { eventId: pendingTrips[0].eventId, approval: {
+        eventIds: pendingTrips.map(trip => trip.eventId), rates: hourlyRates,
+        salaryPacks: approvalTotals.combined.salaryPacks, deductions: approvalTotals.combined.deductions,
+      } };
+    } else if (groups.some(g=>g.items.length)) {
+      approvalTotals = await computeApprovedDayTotals(pendingTrips, foremanTgId, date, tx, true);
+    }
+    count = await setDayStatus(date, foremanTgId, "ЗАТВЕРДЖЕНО", tx, hourly);
     if (groups.some(g=>g.items.length)) await saveReportDeductions(tx,date,foremanTgId,req.user!.tgId,doc,
       {revision:doc.revision+1,groups:doc.groups.map(g=>groups.includes(g)?{...g,approved:true}:g)});
   });
@@ -2454,11 +2550,18 @@ roadTimesheetRouter.get("/today", async (req, res) => {
 // Includes reserve/release and car-return, which forward async failures.
 roadTimesheetRouter.use(reservationConflictHandler);
 
-/** Only deduction-bearing days override the legacy statistics payload. */
-export async function deductedStatsDay(date:string,owner:number) {
+/** Only days with approved hourly amounts or deductions override the submission payload. */
+export async function adjustedStatsDay(date: string, owner: number, hasHourly: boolean) {
   const doc=await readReportDeductions(date,owner);
-  if(!doc.groups.some(g=>g.items.length))return null;
-  const trips=await fetchAllTrips(date,owner);
+  if (!hasHourly && !doc.groups.some(g => g.items.length)) return null;
+  const trips = await fetchAllTrips(date, owner);
+  const hourly = hasHourly ? await approvedHourlyDay(trips, date, owner) : null;
+  if (hourly) return {
+    salaryPacks: hourly.salaryPacks, paymentMode: hourly.paymentMode,
+    objects: mergeObjects(trips.map(trip => trip.objects)),
+    employeeIds: [...new Set(trips.flatMap(trip => trip.employeeIds))],
+  };
+  if (!doc.groups.some(g => g.items.length)) return null;
   const totals=await computeApprovedDayTotals(trips,owner,date);
   return {salaryPacks:totals.combined.salaryPacks,objects:totals.mergedObjects,employeeIds:totals.unionEmployeeIds};
 }

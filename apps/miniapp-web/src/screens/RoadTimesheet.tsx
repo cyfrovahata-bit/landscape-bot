@@ -124,6 +124,7 @@ type PayrollPreview = {
 // The day-combined totals -- what actually gets paid out -- once more than
 // one trip has been submitted for the same day (see SubmittedTrip below).
 type DayCombined = {
+  paymentMode?: string;
   deductions?: {items:{id:string;reason:string;amount:number}[];total:number;perEmployee:{employeeId:string;amount:number}[]};
   km: number;
   excludedKm?: number;
@@ -1681,7 +1682,7 @@ export function RoadTimesheet({
           )}
         </div>
 
-        <div className="section-title">Виплати</div>
+        <div className="section-title">Виплати{!masked && dayCombined.paymentMode ? ` · ${dayCombined.paymentMode}` : ""}</div>
         <div className="list">
           {dayEmployeeIds.map((id) => {
             const gotAllowance = !daySelfTransportIds.has(id);

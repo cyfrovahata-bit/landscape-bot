@@ -1535,3 +1535,25 @@ body {
     animation: none;
   }
 }
+
+.approval-payment {
+  margin-top: 12px;
+}
+
+.approval-payment-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.approval-hourly-fields {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.approval-hourly-fields .field {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}

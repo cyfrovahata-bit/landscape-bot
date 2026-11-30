@@ -13,6 +13,9 @@
 // Дев’ять позиційних колонок. Перед експортом accounting.ts перевіряє шапку.
 export const ACCOUNTING_HEADERS = ["№", "Дата", "Працівник", "Об'єкт", "Роботи", "Обсяг робіт", "Одиниця виміру", "Нарахування", "Примітки"] as const;
 
+export const ACCOUNTING_MODE_HEADER = "Режим оплати";
+export type PaymentMode = "За обсягом" | "Погодинно";
+
 export function money(n: number) {
   return Math.round(Number(n || 0) * 100) / 100;
 }
@@ -76,7 +79,7 @@ export function formatRoadKm(km?: number, billableKm?: number, tripClass?: strin
 
 export type AccountingWork = { workId: string; workName: string; volume?: string | number; employeeIds?: string[] };
 export type AccountingObject = { objectId: string; objectName: string; works: AccountingWork[] };
-export type AccountingSalaryRow = { employeeId: string; employeeName: string; pay: number };
+export type AccountingSalaryRow = { employeeId: string; employeeName: string; pay: number; hours?: number };
 export type AccountingSalaryPack = { objectId: string; objectName: string; rows: AccountingSalaryRow[] };
 export type AccountingRow = {
   date: string;
@@ -87,6 +90,7 @@ export type AccountingRow = {
   unit: string;
   amount: number;
   foremanName: string;
+  paymentMode?: PaymentMode;
 };
 
 /**
@@ -123,6 +127,7 @@ export function buildAccountingRows(params: {
    *  computePayroll, що дав суми, щоб години й гроші не розходились. */
   hoursByObject?: Map<string, Map<string, number>>;
   deductionNoteByEmployeeId?: Map<string, string>;
+  paymentMode?: PaymentMode;
 }): AccountingRow[] {
   const { date, foremanName, objects, salaryPacks, roadAllowancePerPerson, roadKm, roadBillableKm, roadTripClass, unionEmployeeIds, employeeNameById, tariffByWorkId, unitByWorkId, hoursByObject } = params;
   const noteFor = (id:string) => params.deductionNoteByEmployeeId?.get(id) ? `${foremanName} · ${params.deductionNoteByEmployeeId.get(id)}` : foremanName;
@@ -145,6 +150,17 @@ export function buildAccountingRows(params: {
   for (const pack of salaryPacks) {
     const obj = objectsById.get(pack.objectId);
     const works = obj?.works ?? [];
+    if (params.paymentMode === "Погодинно") {
+      for (const row of pack.rows) {
+        if (!row.hours || row.hours <= 0) continue;
+        out.push({
+          date, employeeName: row.employeeName, objectName: pack.objectName,
+          workName: "Погодинна оплата", volume: row.hours, unit: "год",
+          amount: row.pay, foremanName: noteFor(row.employeeId),
+        });
+      }
+      continue;
+    }
     if (!works.length) continue;
 
     for (const row of pack.rows) {
@@ -242,10 +258,10 @@ export function buildAccountingRows(params: {
     }
   }
 
-  return out;
+  return params.paymentMode ? out.map(row => ({ ...row, paymentMode: params.paymentMode })) : out;
 }
 
-/** RAW cell values in A:I order; dates use Sheets serials, not parsed strings. */
+/** RAW cell values in A:J order when a payment mode is present; dates use Sheets serials, not parsed strings. */
 export function accountingCellValues(row: AccountingRow, no: number): (string | number)[] {
   const date = row.date;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`Некоректна дата: ${date}`);
@@ -254,5 +270,5 @@ export function accountingCellValues(row: AccountingRow, no: number): (string | 
     throw new Error(`Некоректна дата: ${date}`);
   }
   return [no, timestamp / 86400000 + 25569, row.employeeName, row.objectName,
-    row.workName, row.volume, row.unit, row.amount, row.foremanName];
+    row.workName, row.volume, row.unit, row.amount, row.foremanName, ...(row.paymentMode ? [row.paymentMode] : [])];
 }

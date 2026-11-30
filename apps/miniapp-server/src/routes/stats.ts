@@ -1,4 +1,4 @@
-import { deductedStatsDay } from "./roadTimesheet.js";
+import { adjustedStatsDay } from "./roadTimesheet.js";
 import { asyncRouter } from "../asyncRouter.js";
 import { db, schema } from "@landscape/core";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
@@ -18,6 +18,7 @@ type RtsSavePayload = {
   salaryPacks?: SalaryPackPayload[];
   roadAllowance?: { perPerson: number };
   selfTransportIds?: string[];
+  paymentMode?: string;
 };
 
 /**
@@ -130,9 +131,12 @@ statsRouter.get("/range", async (req, res) => {
     return { date: e.date, carId: e.carId, foremanTgId: String(e.foremanTgId), status: e.status, employeeIds, ...payload };
   });
 
+  const hourlyDays = new Set(eventRows
+    .filter(row => row.status === "ЗАТВЕРДЖЕНО" && row.payload?.includes('"hourlyApproval":'))
+    .map(row => `${row.date}|${row.foremanTgId}`));
   await Promise.all(parsedEvents.map(async e=>{
-    const adjusted=await deductedStatsDay(e.date,Number(e.foremanTgId));
-    if(adjusted) {e.salaryPacks=adjusted.salaryPacks;e.objects=adjusted.objects;e.employeeIds=adjusted.employeeIds;}
+    const adjusted=await adjustedStatsDay(e.date, Number(e.foremanTgId), hourlyDays.has(`${e.date}|${e.foremanTgId}`));
+    if(adjusted) {e.salaryPacks=adjusted.salaryPacks;e.objects=adjusted.objects;e.employeeIds=adjusted.employeeIds;e.paymentMode=adjusted.paymentMode;}
   }));
 
   // (date, employeeId) pairs this foreman actually submitted a trip for --
@@ -259,7 +263,7 @@ statsRouter.get("/range", async (req, res) => {
     totalFund: number;
     objectNames: Set<string>;
     crew: Set<string>;
-    days: Array<{ date: string; km: number; fund: number; crewCount: number; objectNames: string[]; approved: boolean }>;
+    days: Array<{ date: string; km: number; fund: number; crewCount: number; objectNames: string[]; approved: boolean; paymentMode?: string }>;
   };
   const foremanAggs = new Map<string, ForemanAgg>();
   for (const e of parsedEvents) {
@@ -285,7 +289,7 @@ statsRouter.get("/range", async (req, res) => {
     agg.totalFund += fund;
     for (const n of objectNames) agg.objectNames.add(n);
     for (const id of e.employeeIds) agg.crew.add(id);
-    agg.days.push({ date: e.date, km: round2(km), fund: round2(fund), crewCount: e.employeeIds.length, objectNames, approved });
+    agg.days.push({ date: e.date, km: round2(km), fund: round2(fund), crewCount: e.employeeIds.length, objectNames, approved, ...(approved && e.paymentMode ? { paymentMode: e.paymentMode } : {}) });
     foremanAggs.set(e.foremanTgId, agg);
   }
 

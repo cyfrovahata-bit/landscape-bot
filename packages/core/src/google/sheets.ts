@@ -372,7 +372,7 @@ export async function appendAccountingValues(sheetName: string, rows: any[][], s
   await withSheetsRetry(`${sheetName} accounting append`, () =>
     sheets.spreadsheets.values.append({
       spreadsheetId: config.sheetId,
-      range: `${sheetRef(sheetName)}!A:I`,
+      range: `${sheetRef(sheetName)}!A:${rows.some(row => row.length === 10) ? "J" : "I"}`,
       valueInputOption: "RAW",
       requestBody: { values: rows },
     }),

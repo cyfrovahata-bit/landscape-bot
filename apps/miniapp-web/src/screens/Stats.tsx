@@ -20,7 +20,7 @@ type EmployeeStat = {
 };
 type CarDayStat = { date: string; km: number; tripClass: string; riderNames: string[]; objectNames: string[] };
 type CarStat = { carId: string; carName: string; totalKm: number; days: CarDayStat[] };
-type ForemanDayStat = { date: string; km: number; fund: number; crewCount: number; objectNames: string[]; approved: boolean };
+type ForemanDayStat = { date: string; km: number; fund: number; crewCount: number; objectNames: string[]; approved: boolean; paymentMode?: string };
 type ForemanStat = {
   foremanTgId: string;
   foremanName: string;
@@ -323,7 +323,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                                   </span>
                                 </div>
                                 <div className="hint" style={{ marginTop: 2 }}>
-                                  📍 {d.objectNames.join(", ") || "—"}
+                                  📍 {d.objectNames.join(", ") || "—"}{d.paymentMode ? ` · ${d.paymentMode}` : ""}
                                 </div>
                               </div>
                             ))}

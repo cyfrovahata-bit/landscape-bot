@@ -1,4 +1,4 @@
-type ApprovalReportTotals = {combined:{salaryPacks:{objectName:string;objectTotal:number;rows:{employeeName:string;pay:number}[]}[];roadAllowance:{perPerson:number};deductions:{items:{reason:string;amount:number}[];total:number}}};
+type ApprovalReportTotals = {hourlyRates?: unknown; combined:{salaryPacks:{objectName:string;objectTotal:number;rows:{employeeName:string;pay:number}[]}[];roadAllowance:{perPerson:number};deductions:{items:{reason:string;amount:number}[];total:number}}};
 /** Telegram's legacy Markdown breaks on unescaped _ * [ ` in the text, and a
  * broken message is silently rejected by the API -- which for a payout
  * summary means the foreman just never hears about their money. Object and
@@ -31,7 +31,7 @@ export function buildApprovalReport(date: string, totals: ApprovalReportTotals):
   const packs = combined.salaryPacks.filter((p) => p.objectTotal > 0 || p.rows.length > 0);
   const totalFund = packs.reduce((acc, p) => acc + p.objectTotal, 0);
 
-  const head = [`✅ *День затверджено*`, `📅 ${date}`, ``];
+  const head = [`✅ *День затверджено*`, `📅 ${date}`, ...(totals.hourlyRates ? ["Режим оплати: погодинно"] : []), ``];
   const foot = [
     `➕ Доплата за виїзд: ${money(combined.roadAllowance.perPerson)} грн/особу`,
     `💰 *${combined.deductions.items.length ? "Фонд після відрахувань" : "Загальний фонд"}: ${money(totalFund)} грн*`,
