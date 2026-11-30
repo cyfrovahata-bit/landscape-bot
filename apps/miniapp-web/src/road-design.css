@@ -271,3 +271,19 @@
   color: var(--tg-link);
   margin-left: 0;
 }
+
+[data-design="new"] .road-picker :is(.cell-title, .work-picker-text) {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--road-title);
+}
+
+[data-design="new"] .road-picker .work-picker-description {
+  color: var(--road-text);
+}
+
+[data-design="new"] .road-picker-toolbar .road-action {
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 500;
+}

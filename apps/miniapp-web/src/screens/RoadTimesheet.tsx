@@ -4756,10 +4756,10 @@ export function RoadTimesheet({
                   </button>
                   {expanded && (
                     <div style={{ paddingLeft: 12 }}>
-                      <div className="work-bulk-select-row">
+                      <div className="work-bulk-select-row road-picker-toolbar">
                         <span className="badge">{selectedCount}/{g.members.length}</span>
                         <button
-                          className={`work-bulk-select-btn ${allSelected ? "active" : ""}`}
+                          className={`work-bulk-select-btn road-action ${allSelected ? "active" : ""}`}
                           aria-label={allSelected ? "Зняти всі в категорії" : "Обрати всі в категорії"}
                           {...tapProps(() => toggleAllWorksInCategory(planObjectId, g.members))}
                         >
@@ -4786,10 +4786,10 @@ export function RoadTimesheet({
                             </button>
                             {subExpanded && (
                               <div style={{ paddingLeft: 12 }}>
-                                <div className="work-bulk-select-row">
+                                <div className="work-bulk-select-row road-picker-toolbar">
                                   <span className="badge">{subSelected}/{sg.members.length}</span>
                                   <button
-                                    className={`work-bulk-select-btn ${subAllSelected ? "active" : ""}`}
+                                    className={`work-bulk-select-btn road-action ${subAllSelected ? "active" : ""}`}
                                     aria-label={subAllSelected ? "Зняти всі в підкатегорії" : "Обрати всі в підкатегорії"}
                                     {...tapProps(() => toggleAllWorksInCategory(planObjectId, sg.members))}
                                   >
