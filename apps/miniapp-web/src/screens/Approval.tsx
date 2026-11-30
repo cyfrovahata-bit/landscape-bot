@@ -1,11 +1,20 @@
 import { DeductionEditor, type DeductionItem } from "../components/DeductionEditor";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { api, type Employee, type SalaryPack } from "../lib/api";
 import { useClearErrorOnSuccess } from "../lib/useClearErrorOnSuccess";
 import { confirmDialog, haptic, useTelegramBackButton } from "../lib/telegram";
 import { employeeRole, shortName } from "../lib/employee";
 import { BackRow } from "../components/BackRow";
 import { fmtHours, MIN_PAID_HOURS } from "../lib/hours";
+
+const reportActionStyle: CSSProperties = {
+  minHeight: 44,
+  padding: "6px 9px",
+  borderRadius: 12,
+  fontSize: 13,
+  fontWeight: 600,
+  whiteSpace: "nowrap",
+};
 
 type PendingObject = {
   objectId: string;
@@ -500,16 +509,19 @@ export function Approval({
                         </div>
                       </div>
                     ) : (
-                      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
                         <button
                           className="chip selected"
+                          style={reportActionStyle}
                           onClick={() => approve(it)}
                           disabled={busy || dirtyDeductions[key] || !!it.deductionError || (!!hourlyForm && !applied)}
                         >
-                          {busy ? "…" : "✅ Затвердити"}
+                          {busy ? "…" : "Затвердити"}
                         </button>
                         <button
-                          className="chip danger-btn"
+                          className="chip"
+                          style={reportActionStyle}
+                          aria-label="Повернути на редагування"
                           onClick={() => {
                             // Always start from a clean reason/comment -- reasonCode/note
                             // are shared screen-wide state, so opening this for a
@@ -522,10 +534,15 @@ export function Approval({
                           }}
                           disabled={busy}
                         >
-                          🔴 Повернути на редагування
+                          Повернути
                         </button>
-                        <button className="back-btn danger-btn" onClick={() => deleteReport(it)} disabled={busy}>
-                          🗑 Видалити звіт
+                        <button
+                          className="chip danger-btn"
+                          style={reportActionStyle}
+                          onClick={() => deleteReport(it)}
+                          disabled={busy}
+                        >
+                          Видалити звіт
                         </button>
                       </div>
                     )}
