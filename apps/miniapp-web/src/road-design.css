@@ -273,9 +273,9 @@
 }
 
 [data-design="new"] .road-picker :is(.cell-title, .work-picker-text) {
-  font-size: 15px;
-  line-height: 1.35;
-  color: var(--road-title);
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--tg-text);
 }
 
 [data-design="new"] .road-picker .work-picker-description {
