@@ -399,3 +399,54 @@
 [data-design="new"] .road-active-trip .road-route-counts {
   flex-shrink: 0;
 }
+
+.road-plan-form-footer {
+  margin-top: 10px;
+}
+
+[data-design="new"] .road-plan-form {
+  margin: 4px 12px 10px;
+  padding: 12px;
+}
+
+[data-design="new"] .road-plan-schedule {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  padding: 0;
+}
+
+[data-design="new"] .road-plan-schedule .field {
+  min-width: 0;
+}
+
+[data-design="new"] .road-plan-field-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--design-muted);
+}
+
+[data-design="new"] .road-plan-field-label small,
+[data-design="new"] .road-plan-form-footer small {
+  color: var(--design-caption);
+}
+
+[data-design="new"] .road-plan-form :is(input, select) {
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+
+[data-design="new"] .road-hub .road-plan-assignee {
+  display: block;
+  margin: 10px 0 0;
+}
+
+[data-design="new"] .road-plan-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}

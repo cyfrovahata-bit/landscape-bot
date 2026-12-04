@@ -4082,7 +4082,10 @@ export function RoadTimesheet({
       {step === "HUB" && (
         <div className="road-hub design-controls">
           <div className="section-title row">
-            <span>{planEditing ? "Планування наступного виїзду" : `Поточна поїздка · ${date}`}</span>
+            <span>{planEditing ? <>
+              <span className="road-classic-label">Планування наступного виїзду</span>
+              <span className="road-new-label">{editingPlanId ? "Редагування виїзду" : "Планування виїзду"}</span>
+            </> : `Поточна поїздка · ${date}`}</span>
             {!tripStartedAt && !planEditing && <span className="hint">{readinessScore}/4 готово</span>}
           </div>
           {!tripStartedAt && !planEditing && (
@@ -4100,26 +4103,38 @@ export function RoadTimesheet({
           {/* Without this the screen is indistinguishable from a real day being
               built -- same pickers, same car, same people. */}
           {planEditing && (
-            <div className="empty-state" style={{ textAlign: "left" }}>
-              📋 <b>{editingPlanId ? "Редагуєте запланований виїзд." : "Плануєте наступний виїзд."}</b> Оберіть авто, людей, обʼєкти
+            <div className="empty-state design-surface road-plan-form" style={{ textAlign: "left" }}>
+              <div className="road-classic-label">📋 <b>{editingPlanId ? "Редагуєте запланований виїзд." : "Плануєте наступний виїзд."}</b> Оберіть авто, людей, обʼєкти
               й роботи кнопками нижче, потім «{editingPlanId ? "Зберегти зміни" : "Зберегти план"}». Авто й люди при цьому{" "}
-              <b>не бронюються</b> — їх можна планувати, навіть якщо зараз вони в дорозі.
+              <b>не бронюються</b> — їх можна планувати, навіть якщо зараз вони в дорозі.</div>
               {startEditPlan && editingPlanId !== startEditPlan.id && (
                 <p className="hint">Відновлено незавершений план. Завершіть або скасуйте його, тоді відкрийте потрібний виїзд із календаря.</p>
               )}
-              <div className="grid-2">
-                <label className="field">Дата виїзду
+              <div className="grid-2 road-plan-schedule">
+                <label className="field"><span className="road-plan-field-label">Дата виїзду</span>
                   <input type="date" value={plannedDate} onChange={(e) => {
                     setPlannedDate(e.target.value);
                     if (!e.target.value) setPlannedTime("");
                   }} />
                 </label>
-                <label className="field">Час (необов’язково)
+                <label className="field"><span className="road-plan-field-label">Час <small>(необов’язково)</small></span>
                   <input type="time" value={plannedTime} disabled={!plannedDate} onChange={(e) => setPlannedTime(e.target.value)} />
                 </label>
               </div>
               {isAdmin && (
-                <div style={{ marginTop: 10 }}>
+                <div className="field road-plan-assignee road-new-label">
+                  <label htmlFor="planned-foreman">Кому плануєте</label>
+                  <select id="planned-foreman" value={planForemanTgId ?? ""} onChange={(e) => setPlanForemanTgId(e.target.value ? Number(e.target.value) : null)}>
+                    <option value="">Собі</option>
+                    {planForemanTgId !== null && !foremen.some((f) => f.tgId === planForemanTgId) && (
+                      <option value={planForemanTgId}>{tripPlans.find((plan) => plan.foremanTgId === planForemanTgId)?.foremanName || "Поточний бригадир"}</option>
+                    )}
+                    {foremen.map((f) => <option key={f.tgId} value={f.tgId}>{shortName(f.name)}</option>)}
+                  </select>
+                </div>
+              )}
+              {isAdmin && (
+                <div className="road-classic-label" style={{ marginTop: 10 }}>
                   <div className="hint" style={{ fontWeight: 600 }}>Кому плануєте</div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
                     <button
@@ -4143,8 +4158,9 @@ export function RoadTimesheet({
                   </div>
                 </div>
               )}
-              <div style={{ marginTop: 10 }}>
-                <button className="chip" onClick={cancelPlanEdit}>Скасувати</button>
+              <div className="road-plan-form-footer">
+                <small className="road-new-label">Авто й люди не бронюються.</small>
+                <button className="chip design-action" onClick={cancelPlanEdit}>Скасувати</button>
               </div>
             </div>
           )}
@@ -4317,7 +4333,7 @@ export function RoadTimesheet({
 
           {planEditing ? (
             <MainButton
-              text={editingPlanId ? "💾 Зберегти зміни" : "💾 Зберегти план"}
+              text={<><span className="road-classic-label" aria-hidden="true">💾 </span>{editingPlanId ? "Зберегти зміни" : "Зберегти план"}</>}
               onClick={savePlan}
               disabled={!carId && !employeeIds.length && !plans.length}
             />
