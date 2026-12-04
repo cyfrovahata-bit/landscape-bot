@@ -5,6 +5,7 @@
 // button at any time.
 export type Screen =
   | "menu"
+  | "calendar"
   | "logistics"
   | "roadTimesheet"
   | "roadTimesheetRetro"

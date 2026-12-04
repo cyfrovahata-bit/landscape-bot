@@ -332,6 +332,8 @@ export const tripPlans = pgTable(
     employeeIds: text("employee_ids").notNull().default("[]"), // JSON array
     objects: text("objects").notNull().default("[]"), // JSON: [{objectId, objectName, works: [...]}]
     note: text("note").notNull().default(""),
+    plannedDate: text("planned_date"),
+    plannedTime: text("planned_time"),
     status: text("status").notNull().default("АКТИВНИЙ"), // АКТИВНИЙ | ВИКОРИСТАНИЙ
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),

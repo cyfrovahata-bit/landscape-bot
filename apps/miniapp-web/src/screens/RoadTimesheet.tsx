@@ -284,6 +284,8 @@ type DraftShape = {
   // create a second plan instead of updating the one being edited.
   planEditing?: boolean;
   editingPlanId?: string | null;
+  plannedDate?: string;
+  plannedTime?: string;
   planForemanTgId?: number | null;
   // The day that was set aside while the planner borrowed the pickers. Kept in
   // the draft so an app-kill during planning cannot lose a running trip -- on
@@ -568,6 +570,8 @@ export function RoadTimesheet({
   // null while creating a plan, the plan's id while editing an existing one.
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
   // Admin only: whose plan this is. Empty means "mine".
+  const [plannedDate, setPlannedDate] = useState("");
+  const [plannedTime, setPlannedTime] = useState("");
   const [planForemanTgId, setPlanForemanTgId] = useState<number | null>(null);
   const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null);
   // The day set aside while the planner is using the pickers. Non-null only in
@@ -810,6 +814,8 @@ export function RoadTimesheet({
     restoreBuilder({...d,recordId:d.recordId,plans:(d.plans??[]).map(normalizeDraftPlan),
       headingToObjectId:d.headingToObjectId??"",carAtObjectId:d.carAtObjectId??"",changeLog:[]});
     setPlanEditing(!!d.planEditing);setEditingPlanId(d.editingPlanId??null);
+    setPlannedDate(d.plannedDate ?? "");
+    setPlannedTime(d.plannedTime ?? "");
     setPlanForemanTgId(d.planForemanTgId??null);
     setDayStash(null);setFixingReturnedDate(null);returnedDayStashRef.current=null;
     const parked=(d.plans??[]).find(p=>p.objectId===d.carAtObjectId);
@@ -1074,6 +1080,8 @@ export function RoadTimesheet({
       editingTripSeq,
       planEditing,
       editingPlanId,
+      plannedDate,
+      plannedTime,
       planForemanTgId,
       dayStash,
       fixingReturnedDate,
@@ -1120,6 +1128,8 @@ export function RoadTimesheet({
     editingTripSeq,
     planEditing,
     editingPlanId,
+    plannedDate,
+    plannedTime,
     planForemanTgId,
     dayStash,
     fixingReturnedDate,
@@ -1480,6 +1490,8 @@ export function RoadTimesheet({
       carId,
       employeeIds,
       objects: currentPlanObjects(),
+      plannedDate: plannedDate || null,
+      plannedTime: plannedDate ? plannedTime || null : null,
       ...(isAdmin && planForemanTgId ? { foremanTgId: planForemanTgId } : {}),
     };
     try {
@@ -1507,6 +1519,8 @@ export function RoadTimesheet({
     if (!planEditing) setDayStash(snapshotBuilder());
     blankBuilder();
     setEditingPlanId(plan?.id ?? null);
+    setPlannedDate(plan?.plannedDate ?? "");
+    setPlannedTime(plan?.plannedTime ?? "");
     setPlanForemanTgId(plan && isAdmin && !plan.mine ? plan.foremanTgId : null);
     if (plan) applyPlanToBuilder(plan, { withOdometer: false });
     setPlanEditing(true);
@@ -2294,6 +2308,7 @@ export function RoadTimesheet({
         <div className="hint" style={{ marginTop: 6 }}>
           {nPeople(plan.employeeIds.length)} · {nObjects(plan.objects.length)}
         </div>
+        {plan.plannedDate && <div className="hint">{plan.plannedDate}{plan.plannedTime && ` · ${plan.plannedTime}`}</div>}
         {plan.assignedByAdmin && (
           <div className="hint road-plan-meta" style={{ marginTop: 4, color: "#a35c00" }}>
             <RoadIcon name="person" legacy="👤" /> Запланував адміністратор · {plan.createdByName}
@@ -4074,6 +4089,17 @@ export function RoadTimesheet({
               📋 <b>{editingPlanId ? "Редагуєте запланований виїзд." : "Плануєте наступний виїзд."}</b> Оберіть авто, людей, обʼєкти
               й роботи кнопками нижче, потім «{editingPlanId ? "Зберегти зміни" : "Зберегти план"}». Авто й люди при цьому{" "}
               <b>не бронюються</b> — їх можна планувати, навіть якщо зараз вони в дорозі.
+              <div className="grid-2">
+                <label className="field">Дата виїзду
+                  <input type="date" value={plannedDate} onChange={(e) => {
+                    setPlannedDate(e.target.value);
+                    if (!e.target.value) setPlannedTime("");
+                  }} />
+                </label>
+                <label className="field">Час (необов’язково)
+                  <input type="time" value={plannedTime} disabled={!plannedDate} onChange={(e) => setPlannedTime(e.target.value)} />
+                </label>
+              </div>
               {isAdmin && (
                 <div style={{ marginTop: 10 }}>
                   <div className="hint" style={{ fontWeight: 600 }}>Кому плануєте</div>

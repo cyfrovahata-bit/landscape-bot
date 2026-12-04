@@ -22,7 +22,7 @@ if (window.Telegram?.WebApp.colorScheme !== "dark") {
 const startingTheme = initialTheme();
 document.documentElement.dataset.theme = startingTheme;
 
-export function ThemeToggle() {
+export function ThemeToggle({ onCalendar }: { onCalendar?: () => void }) {
   const [theme, setTheme] = useState<Theme>(startingTheme);
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
@@ -31,7 +31,17 @@ export function ThemeToggle() {
     try { localStorage.setItem(STORAGE_KEY, next); } catch { /* Keep the session choice. */ }
   }
   return (
-    <div className="theme-toolbar">
+    <div className="theme-toolbar calendar-toolbar">
+      {onCalendar && (
+        <button className="theme-toggle theme-icon-button" type="button" aria-label="Календар виїздів"
+          title="Календар виїздів" onClick={onCalendar}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2" />
+          </svg>
+        </button>
+      )}
       <button className="theme-toggle theme-icon-button" type="button" role="switch"
         aria-label="Темна тема" title={theme === "dark" ? "Увімкнути світлу тему" : "Увімкнути темну тему"} aria-checked={theme === "dark"} onClick={toggleTheme}>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

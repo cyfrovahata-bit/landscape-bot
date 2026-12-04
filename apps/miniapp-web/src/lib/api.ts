@@ -210,6 +210,8 @@ export type TripPlan = {
   employeeNames: string[];
   objects: PlanObject[];
   note: string;
+  plannedDate?: string | null;
+  plannedTime?: string | null;
   createdAt: string;
   /** The caller's own plan -- the only kind with action buttons. */
   mine: boolean;

@@ -16,7 +16,22 @@ type PlanBody = {
   employeeIds?: string[];
   objects?: PlanObject[];
   note?: string;
+  plannedDate?: string | null;
+  plannedTime?: string | null;
 };
+
+function normalizeSchedule(body: PlanBody, previous?: { plannedDate: string | null; plannedTime: string | null }) {
+  const plannedDate = body.plannedDate === undefined ? previous?.plannedDate ?? null : body.plannedDate;
+  const plannedTime = body.plannedTime === undefined ? (plannedDate ? previous?.plannedTime ?? null : null) : body.plannedTime;
+
+  if (plannedDate !== null) {
+    if (typeof plannedDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(plannedDate) || plannedDate.startsWith("0000")) return null;
+    const date = new Date(plannedDate);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== plannedDate) return null;
+  }
+  if (plannedTime !== null && (!plannedDate || typeof plannedTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(plannedTime))) return null;
+  return { plannedDate, plannedTime };
+}
 
 /** Trims a client payload down to what the table stores, defensively. */
 function normalizeBody(body: PlanBody) {
@@ -76,6 +91,8 @@ tripPlansRouter.get("/", async (req, res) => {
         employeeNames: employeeIds.map((id) => employeeById.get(id) ?? id),
         objects: JSON.parse(r.objects || "[]") as PlanObject[],
         note: r.note,
+        plannedDate: r.plannedDate,
+        plannedTime: r.plannedTime,
         createdAt: r.createdAt.toISOString(),
         mine: Number(r.foremanTgId) === req.user!.tgId,
       };
@@ -137,6 +154,11 @@ async function notifyAssignedForeman(foremanTgId: number, createdByName: string,
 tripPlansRouter.post("/", async (req, res) => {
   const body = req.body as PlanBody;
   const data = normalizeBody(body);
+  const schedule = normalizeSchedule(body);
+  if (!schedule) {
+    res.status(400).json({ error: "Перевірте дату й час виїзду" });
+    return;
+  }
   if (!data.carId && !data.employeeIds.length && !data.objects.length) {
     res.status(400).json({ error: "Порожній план — оберіть хоча б авто, людей або обʼєкт" });
     return;
@@ -157,6 +179,7 @@ tripPlansRouter.post("/", async (req, res) => {
     employeeIds: JSON.stringify(data.employeeIds),
     objects: JSON.stringify(data.objects),
     note: data.note,
+    ...schedule,
     status: "АКТИВНИЙ",
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -202,6 +225,11 @@ tripPlansRouter.put("/:id", async (req, res) => {
   }
   const body = req.body as PlanBody;
   const data = normalizeBody(body);
+  const schedule = normalizeSchedule(body, row);
+  if (!schedule) {
+    res.status(400).json({ error: "Перевірте дату й час виїзду" });
+    return;
+  }
   const isAdmin = req.user!.role === "ADMIN";
   const foremanTgId = isAdmin && body.foremanTgId ? Number(body.foremanTgId) : Number(row.foremanTgId);
   const assignedByAdmin = isAdmin ? foremanTgId !== req.user!.tgId : row.assignedByAdmin;
@@ -215,6 +243,7 @@ tripPlansRouter.put("/:id", async (req, res) => {
       employeeIds: JSON.stringify(data.employeeIds),
       objects: JSON.stringify(data.objects),
       note: data.note,
+    ...schedule,
       updatedAt: new Date(),
     })
     .where(eq(schema.tripPlans.id, req.params.id));

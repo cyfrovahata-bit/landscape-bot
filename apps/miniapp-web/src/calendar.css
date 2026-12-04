@@ -1,0 +1,60 @@
+.calendar-toolbar { gap: 8px; }
+.trip-calendar { padding: 12px 16px; }
+.calendar-heading, .calendar-period, .calendar-views {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.calendar-heading { justify-content: space-between; margin-bottom: 14px; }
+.calendar-heading h1 { margin: 0; font-size: 21px; }
+.calendar-views { margin-bottom: 10px; }
+.calendar-views > button { flex: 1; }
+.calendar-period > strong { flex: 1; text-align: center; min-width: 0; font-size: 14px; }
+.calendar-period > button { min-width: 36px; }
+.calendar-filter { margin: 12px 0; }
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 12px;
+  gap: 3px;
+  padding: 6px;
+  border: 1px solid var(--tg-border);
+  border-radius: 12px;
+  background: var(--tg-secondary-bg);
+  text-align: center;
+}
+.calendar-grid > button {
+  min-height: 44px;
+  padding: 4px 0;
+  display: grid;
+  place-content: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tg-text);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.calendar-grid > button.calendar-outside { color: var(--tg-hint); }
+.calendar-grid > button[aria-current="date"] { border-color: var(--tg-link); }
+.calendar-grid > button[aria-pressed="true"] { background: var(--tg-button); color: var(--tg-button-text); }
+.calendar-grid small { color: inherit; font-size: 11px; }
+.trip-calendar h2 { font-size: 16px; margin: 16px 0 8px; }
+.calendar-trip {
+  background: var(--tg-secondary-bg);
+  border: 1px solid var(--tg-border);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.calendar-trip > summary {
+  padding: 10px 12px;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.calendar-trip > summary .hint { display: block; }
+.calendar-trip > summary time { flex-shrink: 0; }
+.calendar-trip-detail { padding: 10px 12px; border-top: 1px solid var(--tg-border); }
+.calendar-undated > summary { padding: 10px 0; cursor: pointer; }

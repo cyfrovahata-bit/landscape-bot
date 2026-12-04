@@ -1,3 +1,4 @@
+import { TripCalendar } from "./screens/TripCalendar";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { BackdatedEntryToggle } from "./components/BackdatedEntryToggle";
 import { useAppFeatures } from "./lib/features";
@@ -142,7 +143,7 @@ export default function App() {
   return (
     <>
       {me.role === "ADMIN" && <BackdatedEntryToggle enabled={backdatedEntryEnabled} onChange={setBackdatedEntryEnabled} />}
-      <ThemeToggle />
+      <ThemeToggle onCalendar={screen === "menu" && !authError ? () => setScreen("calendar") : undefined} />
       {canPreviewDesign && screen === "menu" && (
         <div className="theme-toolbar">
           <button className="theme-toggle" type="button" role="switch"
@@ -159,6 +160,7 @@ export default function App() {
       {toast && <div className="toast">{toast}</div>}
 
       {screen === "menu" && <Menu userName={user?.first_name} isAdmin={me?.role === "ADMIN"} onNavigate={setScreen} />}
+      {screen === "calendar" && <TripCalendar onBack={goMenu} isAdmin={me.role === "ADMIN"} />}
       {screen === "logistics" && <Logistics onBack={goMenu} onSaved={showSavedToast} />}
       {screen === "materials" && <Materials onBack={goMenu} onSaved={showSavedToast} />}
       {screen === "roadTimesheet" && (

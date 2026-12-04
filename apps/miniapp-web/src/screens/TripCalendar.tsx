@@ -1,0 +1,151 @@
+import { useEffect, useState } from "react";
+import { api, type TripPlan } from "../lib/api";
+import { todayISO } from "../lib/date";
+import { useTelegramBackButton } from "../lib/telegram";
+
+const views = [["day", "День"], ["week", "Тиждень"], ["month", "Місяць"]] as const;
+type View = (typeof views)[number][0];
+const shortDate = new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "short", timeZone: "UTC" });
+const monthLabel = new Intl.DateTimeFormat("uk-UA", { month: "long", year: "numeric", timeZone: "UTC" });
+const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
+
+function dateAt(key: string) {
+  return new Date(`${key}T00:00:00Z`);
+}
+
+function shiftDay(key: string, days: number) {
+  const date = dateAt(key);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function monday(key: string) {
+  return shiftDay(key, -((dateAt(key).getUTCDay() + 6) % 7));
+}
+
+function shiftMonth(key: string, amount: number) {
+  const date = dateAt(key.slice(0, 7) + "-01");
+  date.setUTCMonth(date.getUTCMonth() + amount);
+  return date.toISOString().slice(0, 10);
+}
+
+export function TripCalendar({ onBack, isAdmin }: { onBack: () => void; isAdmin: boolean }) {
+  useTelegramBackButton(onBack);
+  const today = todayISO();
+  const [selected, setSelected] = useState(today);
+  const [view, setView] = useState<View>("week");
+  const [plans, setPlans] = useState<TripPlan[] | null>(null);
+  const [foreman, setForeman] = useState("");
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    api.get<{ plans: TripPlan[] }>("/api/trip-plans")
+      .then(({ plans }) => { if (active) setPlans(plans); })
+      .catch((error: Error) => { if (active) setError(error.message || "Не вдалося завантажити виїзди."); });
+    return () => { active = false; };
+  }, [attempt]);
+
+  const foremen = new Map(plans?.map((plan) => [plan.foremanTgId, plan.foremanName]));
+  const visible = (plans ?? []).filter((plan) => !foreman || String(plan.foremanTgId) === foreman);
+  const byDate = new Map<string, TripPlan[]>();
+  const undated: TripPlan[] = [];
+  for (const plan of visible) {
+    if (!plan.plannedDate) {
+      undated.push(plan);
+      continue;
+    }
+    const dayPlans = byDate.get(plan.plannedDate) ?? [];
+    dayPlans.push(plan);
+    byDate.set(plan.plannedDate, dayPlans);
+  }
+  const dayPlans = (byDate.get(selected) ?? []).sort((a, b) =>
+    (a.plannedTime ?? "24:00").localeCompare(b.plannedTime ?? "24:00"));
+  const week = monday(selected);
+  const monthStart = selected.slice(0, 7) + "-01";
+  const monthGridStart = monday(monthStart);
+  const monthEnd = shiftDay(shiftMonth(selected, 1), -1);
+  const monthGridEnd = shiftDay(monday(monthEnd), 6);
+  const gridLength = view === "week" ? 7 : (dateAt(monthGridEnd).getTime() - dateAt(monthGridStart).getTime()) / 86400000 + 1;
+  const label = view === "day" ? shortDate.format(dateAt(selected))
+    : view === "week" ? `${shortDate.format(dateAt(week))} – ${shortDate.format(dateAt(shiftDay(week, 6)))}`
+    : monthLabel.format(dateAt(selected));
+
+  function move(amount: number) {
+    setSelected(view === "month" ? shiftMonth(selected, amount) : shiftDay(selected, amount * (view === "week" ? 7 : 1)));
+  }
+
+  function renderPlan(plan: TripPlan) {
+    return (
+      <details key={plan.id} className="calendar-trip design-surface">
+        <summary>
+          <span><strong>{plan.objects.map((object) => object.objectName).join(", ") || plan.carName || "Виїзд"}</strong>
+            <span className="hint">{plan.foremanName}</span></span>
+          {plan.plannedTime && <time>{plan.plannedTime}</time>}
+        </summary>
+        <div className="calendar-trip-detail">
+          {plan.carName && <div>Авто · {plan.carName}</div>}
+          {plan.employeeNames.length > 0 && <div>Люди · {plan.employeeNames.join(", ")}</div>}
+          {plan.objects.map((object) => (
+            <div key={object.objectId}>
+              <strong>{object.objectName}</strong>
+              {object.works.length > 0 && <ul>{object.works.map((work) => <li key={work.workId}>{work.workName}</li>)}</ul>}
+            </div>
+          ))}
+          {plan.note && <p>{plan.note}</p>}
+        </div>
+      </details>
+    );
+  }
+
+  return (
+    <section className="trip-calendar design-controls">
+      <header className="calendar-heading"><h1>Календар виїздів</h1><button className="chip design-action" onClick={onBack}>До меню</button></header>
+      <div className="calendar-views" role="group" aria-label="Перегляд календаря">
+        {views.map(([key, name]) => <button key={key} className={`chip design-action ${key === view ? "selected" : ""}`} aria-pressed={key === view} onClick={() => setView(key)}>{name}</button>)}
+      </div>
+      <div className="calendar-period">
+        <button className="chip design-action" aria-label="Попередній період" onClick={() => move(-1)}>‹</button>
+        <strong>{label}</strong>
+        <button className="chip design-action" aria-label="Наступний період" onClick={() => move(1)}>›</button>
+        <button className="chip design-action" onClick={() => setSelected(today)}>Сьогодні</button>
+      </div>
+      {isAdmin && foremen.size > 0 && (
+        <div className="field calendar-filter">
+          <label htmlFor="calendar-foreman">Бригада</label>
+          <select id="calendar-foreman" value={foreman} onChange={(event) => setForeman(event.target.value)}>
+            <option value="">Усі бригади</option>
+            {[...foremen].sort((a, b) => a[1].localeCompare(b[1], "uk")).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </div>
+      )}
+      {view !== "day" && (
+        <div className="calendar-grid design-surface">
+          {weekdays.map((name) => <span className="hint" key={name}>{name}</span>)}
+          {Array.from({ length: gridLength }, (_, index) => {
+            const key = shiftDay(view === "week" ? week : monthGridStart, index);
+            const count = byDate.get(key)?.length ?? 0;
+            return (
+              <button type="button" key={key} aria-pressed={key === selected} aria-current={key === today ? "date" : undefined}
+                aria-label={`${shortDate.format(dateAt(key))}, виїздів: ${count}`}
+                className={view === "month" && key.slice(0, 7) !== selected.slice(0, 7) ? "calendar-outside" : ""}
+                onClick={() => { setSelected(key); if (view === "month" && key.slice(0, 7) !== selected.slice(0, 7)) setView("day"); }}>
+                {dateAt(key).getUTCDate()}
+                {count > 0 && <small>{count}</small>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <h2>{shortDate.format(dateAt(selected))}</h2>
+      {error ? <div role="alert"><p>{error}</p><button className="chip design-action" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Повторити</button></div>
+        : !plans ? <p className="hint" role="status">Завантаження…</p>
+        : dayPlans.length ? dayPlans.map(renderPlan) : <p className="hint">На цей день виїздів немає.</p>}
+      {undated.length > 0 && <details className="calendar-undated"><summary>Без дати <span className="badge">{undated.length}</span></summary>
+        <p className="hint">Щоб виїзд з’явився в календарі, вкажіть дату в його плані у «Дорожньому табелі».</p>
+        {undated.map(renderPlan)}
+      </details>}
+    </section>
+  );
+}
