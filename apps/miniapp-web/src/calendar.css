@@ -68,3 +68,6 @@
   margin: 16px 0 8px;
 }
 .calendar-day-heading h2 { margin: 0; }
+
+.calendar-trip-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.trip-calendar .calendar-delete { color: var(--design-danger, var(--tg-destructive-text, #b4232c)); }

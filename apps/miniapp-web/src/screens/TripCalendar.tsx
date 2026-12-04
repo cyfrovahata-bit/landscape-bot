@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type TripPlan } from "../lib/api";
 import { todayISO } from "../lib/date";
-import { useTelegramBackButton } from "../lib/telegram";
+import { confirmDialog, haptic, useTelegramBackButton } from "../lib/telegram";
 
 const views = [["day", "День"], ["week", "Тиждень"], ["month", "Місяць"]] as const;
 type View = (typeof views)[number][0];
@@ -33,7 +33,7 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
   initialDate: string | null;
   onBack: () => void;
   isAdmin: boolean;
-  onPlan: (date: string) => void;
+  onPlan: (date: string, plan?: TripPlan) => void;
 }) {
   useTelegramBackButton(onBack);
   const today = todayISO();
@@ -42,6 +42,8 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
   const [plans, setPlans] = useState<TripPlan[] | null>(null);
   const [foreman, setForeman] = useState("");
   const [error, setError] = useState("");
+  const deleting = useRef(false);
+  const [actionError, setActionError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -81,6 +83,23 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
     setSelected(view === "month" ? shiftMonth(selected, amount) : shiftDay(selected, amount * (view === "week" ? 7 : 1)));
   }
 
+  async function deletePlan(plan: TripPlan) {
+    if (deleting.current) return;
+    deleting.current = true;
+    setActionError("");
+    try {
+      const name = plan.objects.map((object) => object.objectName).join(", ") || plan.carName || plan.foremanName;
+      if (!(await confirmDialog(`Видалити запланований виїзд?\n\n${name}`))) return;
+      await api.del(`/api/trip-plans/${plan.id}`);
+      setPlans((current) => current?.filter((entry) => entry.id !== plan.id) ?? null);
+      haptic("success");
+    } catch (error) {
+      setActionError((error as Error).message || "Не вдалося видалити виїзд.");
+    } finally {
+      deleting.current = false;
+    }
+  }
+
   function renderPlan(plan: TripPlan) {
     return (
       <details key={plan.id} className="calendar-trip design-surface">
@@ -99,6 +118,12 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
             </div>
           ))}
           {plan.note && <p>{plan.note}</p>}
+          {(isAdmin || (plan.mine && !plan.assignedByAdmin)) && (
+            <div className="calendar-trip-actions">
+              <button type="button" className="chip design-action" onClick={() => onPlan(selected, plan)}>Змінити</button>
+              <button type="button" className="chip design-action calendar-delete" onClick={() => void deletePlan(plan)}>Видалити</button>
+            </div>
+          )}
         </div>
       </details>
     );
@@ -147,6 +172,7 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
         <h2>{shortDate.format(dateAt(selected))}</h2>
         <button type="button" className="chip design-action" onClick={() => onPlan(selected)}>+ Запланувати виїзд</button>
       </div>
+      {actionError && <p role="alert">{actionError}</p>}
       {error ? <div role="alert"><p>{error}</p><button className="chip design-action" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Повторити</button></div>
         : !plans ? <p className="hint" role="status">Завантаження…</p>
         : dayPlans.length ? dayPlans.map(renderPlan) : <p className="hint">На цей день виїздів немає.</p>}

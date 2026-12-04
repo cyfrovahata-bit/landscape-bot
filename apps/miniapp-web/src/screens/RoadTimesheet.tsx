@@ -386,6 +386,7 @@ export function RoadTimesheet({
   onSaved,
   onOpenRetro,
   startPlanDate,
+  startEditPlan,
   onPlannerExit,
   backdatedEntryEnabled = false,
   isAdmin = false,
@@ -395,7 +396,8 @@ export function RoadTimesheet({
   onSaved: () => void;
   onOpenRetro: () => void;
   startPlanDate?: string | null;
-  onPlannerExit?: () => void;
+  startEditPlan?: TripPlan | null;
+  onPlannerExit?: (savedDate?: string) => void;
   backdatedEntryEnabled?: boolean;
   isAdmin?: boolean;
   /** ПІБ з аркуша КОРИСТУВАЧІ — щоб підписати власний рядок у списках. */
@@ -1507,7 +1509,7 @@ export function RoadTimesheet({
     }
     await refreshPlans();
     haptic("success");
-    exitPlanner();
+    await exitPlanner(plannedDate);
   }
 
   /**
@@ -1523,7 +1525,7 @@ export function RoadTimesheet({
     if (!planEditing) setDayStash(snapshotBuilder());
     blankBuilder();
     setEditingPlanId(plan?.id ?? null);
-    setPlannedDate(plan?.plannedDate ?? initialDate);
+    setPlannedDate(plan ? plan.plannedDate ?? "" : initialDate);
     setPlannedTime(plan?.plannedTime ?? "");
     setPlanForemanTgId(plan && isAdmin && !plan.mine ? plan.foremanTgId : null);
     if (plan) applyPlanToBuilder(plan, { withOdometer: false });
@@ -1537,8 +1539,8 @@ export function RoadTimesheet({
     if (!startPlanDate || calendarPlanOpened.current || !draftReady || !dayStatus) return;
     calendarPlanOpened.current = true;
     if (planEditing) setStep("HUB");
-    else void openPlanner(null, startPlanDate);
-  }, [startPlanDate, draftReady, dayStatus, planEditing]);
+    else void openPlanner(startEditPlan ?? null, startPlanDate);
+  }, [startPlanDate, draftReady, dayStatus, planEditing, startEditPlan]);
 
   /**
    * Відкрити повернений день іншої дати, не втративши той, що йде зараз.
@@ -1584,7 +1586,7 @@ export function RoadTimesheet({
   }
 
   /** Puts the day back exactly as it was and leaves plan mode. */
-  async function exitPlanner() {
+  async function exitPlanner(savedDate?: string) {
     if(carId||employeeIds.length||plans.length){try{await archiveTripDraft(recordId);}catch(e){setError((e as Error).message);return;}}
     if (dayStash) restoreBuilder(dayStash);
     else blankBuilder();
@@ -1593,7 +1595,7 @@ export function RoadTimesheet({
     setEditingPlanId(null);
     setPlanForemanTgId(null);
     setStep("INDEX");
-    onPlannerExit?.();
+    onPlannerExit?.(savedDate);
   }
 
   async function cancelPlanEdit() {
@@ -4102,6 +4104,9 @@ export function RoadTimesheet({
               📋 <b>{editingPlanId ? "Редагуєте запланований виїзд." : "Плануєте наступний виїзд."}</b> Оберіть авто, людей, обʼєкти
               й роботи кнопками нижче, потім «{editingPlanId ? "Зберегти зміни" : "Зберегти план"}». Авто й люди при цьому{" "}
               <b>не бронюються</b> — їх можна планувати, навіть якщо зараз вони в дорозі.
+              {startEditPlan && editingPlanId !== startEditPlan.id && (
+                <p className="hint">Відновлено незавершений план. Завершіть або скасуйте його, тоді відкрийте потрібний виїзд із календаря.</p>
+              )}
               <div className="grid-2">
                 <label className="field">Дата виїзду
                   <input type="date" value={plannedDate} onChange={(e) => {

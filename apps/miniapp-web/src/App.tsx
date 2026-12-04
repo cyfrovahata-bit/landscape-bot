@@ -4,7 +4,7 @@ import { BackdatedEntryToggle } from "./components/BackdatedEntryToggle";
 import { useAppFeatures } from "./lib/features";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { initTelegramApp, getInitDataUser } from "./lib/telegram";
-import { api, subscribeAuthFailure, type Me } from "./lib/api";
+import { api, subscribeAuthFailure, type Me, type TripPlan } from "./lib/api";
 import { startAutomaticDraftRetry, retryAuthenticatedTripDrafts } from './lib/draftMirror';
 import { onAppResume } from './lib/resume';
 import { Menu, type Screen } from "./screens/Menu";
@@ -38,6 +38,7 @@ const DEFAULT_NEW_DESIGN = false;
 
 export default function App() {
   const { backdatedEntryEnabled, refreshFeatures, setBackdatedEntryEnabled } = useAppFeatures();
+  const [calendarEditPlan, setCalendarEditPlan] = useState<TripPlan | null>(null);
   const [calendarPlanDate, setCalendarPlanDate] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>("menu");
   const [toast, setToast] = useState<string | null>(null);
@@ -164,7 +165,8 @@ export default function App() {
       {screen === "calendar" && <TripCalendar initialDate={calendarPlanDate} onBack={() => {
         setCalendarPlanDate(null);
         goMenu();
-      }} isAdmin={me.role === "ADMIN"} onPlan={(date) => {
+      }} isAdmin={me.role === "ADMIN"} onPlan={(date, plan) => {
+        setCalendarEditPlan(plan ?? null);
         setCalendarPlanDate(date);
         setScreen("roadTimesheet");
       }} />}
@@ -174,7 +176,12 @@ export default function App() {
         <RoadTimesheet
           onBack={calendarPlanDate ? () => setScreen("calendar") : goMenu}
           startPlanDate={calendarPlanDate}
-          onPlannerExit={calendarPlanDate ? () => setScreen("calendar") : undefined}
+          startEditPlan={calendarPlanDate ? calendarEditPlan : null}
+          onPlannerExit={calendarPlanDate ? (savedDate) => {
+            if (savedDate) setCalendarPlanDate(savedDate);
+            setCalendarEditPlan(null);
+            setScreen("calendar");
+          } : undefined}
           onSaved={showSavedToast}
           backdatedEntryEnabled={backdatedEntryEnabled}
           onOpenRetro={() => { if (backdatedEntryEnabled) setScreen("roadTimesheetRetro"); }}

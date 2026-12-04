@@ -242,7 +242,7 @@ tripPlansRouter.put("/:id", async (req, res) => {
       carId: data.carId,
       employeeIds: JSON.stringify(data.employeeIds),
       objects: JSON.stringify(data.objects),
-      note: data.note,
+      note: body.note === undefined ? row.note : data.note,
     ...schedule,
       updatedAt: new Date(),
     })
