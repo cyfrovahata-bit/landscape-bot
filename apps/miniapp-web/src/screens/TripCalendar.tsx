@@ -38,7 +38,7 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
   useTelegramBackButton(onBack);
   const today = todayISO();
   const [selected, setSelected] = useState(initialDate ?? today);
-  const [view, setView] = useState<View>("week");
+  const [view, setView] = useState<View>("month");
   const [plans, setPlans] = useState<TripPlan[] | null>(null);
   const [foreman, setForeman] = useState("");
   const [error, setError] = useState("");
