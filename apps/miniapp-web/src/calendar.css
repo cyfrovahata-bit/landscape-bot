@@ -37,8 +37,25 @@
 }
 .calendar-grid > button.calendar-outside { color: var(--tg-hint); }
 .calendar-grid > button[aria-current="date"] { border-color: var(--tg-link); }
+.calendar-grid > button[data-has-trips="true"]:not([aria-pressed="true"]) {
+  background: var(--design-header, color-mix(in srgb, var(--tg-button) 13%, var(--tg-secondary-bg)));
+  color: var(--tg-text);
+}
 .calendar-grid > button[aria-pressed="true"] { background: var(--tg-button); color: var(--tg-button-text); }
-.calendar-grid small { color: inherit; font-size: 11px; }
+.calendar-grid small {
+  justify-self: center;
+  min-width: 16px;
+  padding: 0 3px;
+  border-radius: 10px;
+  background: var(--tg-button);
+  color: var(--tg-button-text);
+  font-size: 11px;
+  line-height: 15px;
+}
+.calendar-grid > button[aria-pressed="true"] small {
+  background: transparent;
+  color: inherit;
+}
 .trip-calendar h2 { font-size: 16px; margin: 16px 0 8px; }
 .calendar-trip {
   background: var(--tg-secondary-bg);

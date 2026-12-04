@@ -157,7 +157,7 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
             const key = shiftDay(view === "week" ? week : monthGridStart, index);
             const count = byDate.get(key)?.length ?? 0;
             return (
-              <button type="button" key={key} aria-pressed={key === selected} aria-current={key === today ? "date" : undefined}
+              <button type="button" key={key} aria-pressed={key === selected} aria-current={key === today ? "date" : undefined} data-has-trips={count > 0}
                 aria-label={`${shortDate.format(dateAt(key))}, виїздів: ${count}`}
                 className={view === "month" && key.slice(0, 7) !== selected.slice(0, 7) ? "calendar-outside" : ""}
                 onClick={() => { setSelected(key); if (view === "month" && key.slice(0, 7) !== selected.slice(0, 7)) setView("day"); }}>
