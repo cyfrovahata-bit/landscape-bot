@@ -1,3 +1,4 @@
+import { CompactSelect } from "../components/CompactSelect";
 import { CarBrandIcon } from "../components/CarBrandIcon";
 import { RoadIcon } from "../components/RoadIcon";
 import { usesLiveReservations } from "../../../../packages/core/src/reservationPolicy";
@@ -4124,13 +4125,15 @@ export function RoadTimesheet({
               {isAdmin && (
                 <div className="field road-plan-assignee road-new-label">
                   <label htmlFor="planned-foreman">Кому плануєте</label>
-                  <select id="planned-foreman" value={planForemanTgId ?? ""} onChange={(e) => setPlanForemanTgId(e.target.value ? Number(e.target.value) : null)}>
-                    <option value="">Собі</option>
-                    {planForemanTgId !== null && !foremen.some((f) => f.tgId === planForemanTgId) && (
-                      <option value={planForemanTgId}>{tripPlans.find((plan) => plan.foremanTgId === planForemanTgId)?.foremanName || "Поточний бригадир"}</option>
-                    )}
-                    {foremen.map((f) => <option key={f.tgId} value={f.tgId}>{shortName(f.name)}</option>)}
-                  </select>
+                  <CompactSelect id="planned-foreman" title="Кому плануєте" value={String(planForemanTgId ?? "")}
+                    onChange={(value) => setPlanForemanTgId(value ? Number(value) : null)}
+                    options={[
+                      { value: "", label: "Собі" },
+                      ...(planForemanTgId !== null && !foremen.some((f) => f.tgId === planForemanTgId)
+                        ? [{ value: String(planForemanTgId), label: tripPlans.find((plan) => plan.foremanTgId === planForemanTgId)?.foremanName || "Поточний бригадир" }]
+                        : []),
+                      ...foremen.map((f) => ({ value: String(f.tgId), label: shortName(f.name) })),
+                    ]} />
                 </div>
               )}
               {isAdmin && (

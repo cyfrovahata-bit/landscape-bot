@@ -1,3 +1,4 @@
+import { dismissCompactDialog, showCompactDialog } from "./compactDialog";
 // Thin wrapper around the Telegram Mini App JS SDK (window.Telegram.WebApp).
 // Falls back to no-ops when running in a plain browser during development.
 import { useEffect } from "react";
@@ -92,6 +93,10 @@ function clamp(text: string, max: number): string {
 }
 
 export function confirmDialog(message: string): Promise<boolean> {
+  if (document.documentElement.dataset.design === "new") {
+    const result = showCompactDialog("Підтвердження", [{ id: "yes", label: "Підтвердити" }], { message, cancelLabel: "Скасувати" });
+    if (result) return result.then((choice) => choice === "yes");
+  }
   const webApp = getWebApp();
   const text = clamp(message, MAX_MESSAGE);
   if (webApp?.showConfirm) {
@@ -111,6 +116,10 @@ export function confirmDialog(message: string): Promise<boolean> {
  * the app will not bend either way reads as a choice that does not exist.
  */
 export function alertDialog(message: string): Promise<void> {
+  if (document.documentElement.dataset.design === "new") {
+    const result = showCompactDialog("Повідомлення", [{ id: "ok", label: "Зрозуміло" }], { message });
+    if (result) return result.then(() => {});
+  }
   const webApp = getWebApp();
   const text = clamp(message, MAX_MESSAGE);
   if (webApp?.showAlert) {
@@ -143,6 +152,10 @@ export function alertDialog(message: string): Promise<void> {
  * confirm dialog, where OK still means "так".
  */
 export function askDialog(message: string, yes = "Так", no = "Ні", title?: string): Promise<boolean> {
+  if (document.documentElement.dataset.design === "new") {
+    const result = showCompactDialog(title || "Підтвердження", [{ id: "yes", label: yes }], { message, cancelLabel: no });
+    if (result) return result.then((choice) => choice === "yes");
+  }
   const webApp = getWebApp();
   const text = clamp(message, MAX_MESSAGE);
   if (webApp?.showPopup) {
@@ -193,6 +206,10 @@ export function ask3Dialog(
   cancel = "Скасувати",
   title?: string,
 ): Promise<"a" | "b" | "cancel"> {
+  if (document.documentElement.dataset.design === "new") {
+    const result = showCompactDialog(title || "Оберіть дію", [{ id: "a", label: a }, { id: "b", label: b }], { message, cancelLabel: cancel });
+    if (result) return result.then((choice) => choice === "a" || choice === "b" ? choice : "cancel");
+  }
   const webApp = getWebApp();
   const text = clamp(message, MAX_MESSAGE);
   if (webApp?.showPopup) {
@@ -243,9 +260,10 @@ export function useTelegramBackButton(onBack: (() => void) | null) {
       return;
     }
     webApp.BackButton.show();
-    webApp.BackButton.onClick(onBack);
+    const handleBack = () => { if (!dismissCompactDialog()) onBack(); };
+    webApp.BackButton.onClick(handleBack);
     return () => {
-      webApp.BackButton.offClick(onBack);
+      webApp.BackButton.offClick(handleBack);
       webApp.BackButton.hide();
     };
   }, [onBack]);

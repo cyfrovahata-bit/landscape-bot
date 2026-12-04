@@ -1,3 +1,4 @@
+import { CompactSelect } from "../components/CompactSelect";
 import { useEffect, useRef, useState } from "react";
 import { api, type TripPlan } from "../lib/api";
 import { todayISO } from "../lib/date";
@@ -144,10 +145,11 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
       {isAdmin && foremen.size > 0 && (
         <div className="field calendar-filter">
           <label htmlFor="calendar-foreman">Бригада</label>
-          <select id="calendar-foreman" value={foreman} onChange={(event) => setForeman(event.target.value)}>
-            <option value="">Усі бригади</option>
-            {[...foremen].sort((a, b) => a[1].localeCompare(b[1], "uk")).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
+          <CompactSelect id="calendar-foreman" title="Бригада" value={foreman} onChange={setForeman}
+            options={[
+              { value: "", label: "Усі бригади" },
+              ...[...foremen].sort((a, b) => a[1].localeCompare(b[1], "uk")).map(([id, label]) => ({ value: String(id), label })),
+            ]} />
         </div>
       )}
       {view !== "day" && (
