@@ -29,10 +29,15 @@ function shiftMonth(key: string, amount: number) {
   return date.toISOString().slice(0, 10);
 }
 
-export function TripCalendar({ onBack, isAdmin }: { onBack: () => void; isAdmin: boolean }) {
+export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
+  initialDate: string | null;
+  onBack: () => void;
+  isAdmin: boolean;
+  onPlan: (date: string) => void;
+}) {
   useTelegramBackButton(onBack);
   const today = todayISO();
-  const [selected, setSelected] = useState(today);
+  const [selected, setSelected] = useState(initialDate ?? today);
   const [view, setView] = useState<View>("week");
   const [plans, setPlans] = useState<TripPlan[] | null>(null);
   const [foreman, setForeman] = useState("");
@@ -138,7 +143,10 @@ export function TripCalendar({ onBack, isAdmin }: { onBack: () => void; isAdmin:
           })}
         </div>
       )}
-      <h2>{shortDate.format(dateAt(selected))}</h2>
+      <div className="calendar-day-heading">
+        <h2>{shortDate.format(dateAt(selected))}</h2>
+        <button type="button" className="chip design-action" onClick={() => onPlan(selected)}>+ Запланувати виїзд</button>
+      </div>
       {error ? <div role="alert"><p>{error}</p><button className="chip design-action" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Повторити</button></div>
         : !plans ? <p className="hint" role="status">Завантаження…</p>
         : dayPlans.length ? dayPlans.map(renderPlan) : <p className="hint">На цей день виїздів немає.</p>}

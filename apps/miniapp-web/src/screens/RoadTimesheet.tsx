@@ -385,6 +385,8 @@ export function RoadTimesheet({
   onBack: leaveScreen,
   onSaved,
   onOpenRetro,
+  startPlanDate,
+  onPlannerExit,
   backdatedEntryEnabled = false,
   isAdmin = false,
   myPib = "",
@@ -392,6 +394,8 @@ export function RoadTimesheet({
   onBack: () => void;
   onSaved: () => void;
   onOpenRetro: () => void;
+  startPlanDate?: string | null;
+  onPlannerExit?: () => void;
   backdatedEntryEnabled?: boolean;
   isAdmin?: boolean;
   /** ПІБ з аркуша КОРИСТУВАЧІ — щоб підписати власний рядок у списках. */
@@ -1514,12 +1518,12 @@ export function RoadTimesheet({
    * point is to fill tomorrow in while there is a spare minute. The day being
    * built or driven is set aside in `dayStash` and put back on the way out.
    */
-  async function openPlanner(plan: TripPlan | null) {
+  async function openPlanner(plan: TripPlan | null, initialDate = "") {
     try {await flushTripDrafts(recordId);} catch(e) {setError((e as Error).message);return;}
     if (!planEditing) setDayStash(snapshotBuilder());
     blankBuilder();
     setEditingPlanId(plan?.id ?? null);
-    setPlannedDate(plan?.plannedDate ?? "");
+    setPlannedDate(plan?.plannedDate ?? initialDate);
     setPlannedTime(plan?.plannedTime ?? "");
     setPlanForemanTgId(plan && isAdmin && !plan.mine ? plan.foremanTgId : null);
     if (plan) applyPlanToBuilder(plan, { withOdometer: false });
@@ -1527,6 +1531,14 @@ export function RoadTimesheet({
     setStep("HUB");
     haptic("selection");
   }
+
+  const calendarPlanOpened = useRef(false);
+  useEffect(() => {
+    if (!startPlanDate || calendarPlanOpened.current || !draftReady || !dayStatus) return;
+    calendarPlanOpened.current = true;
+    if (planEditing) setStep("HUB");
+    else void openPlanner(null, startPlanDate);
+  }, [startPlanDate, draftReady, dayStatus, planEditing]);
 
   /**
    * Відкрити повернений день іншої дати, не втративши той, що йде зараз.
@@ -1581,10 +1593,11 @@ export function RoadTimesheet({
     setEditingPlanId(null);
     setPlanForemanTgId(null);
     setStep("INDEX");
+    onPlannerExit?.();
   }
 
   async function cancelPlanEdit() {
-    const dirty = !!carId || employeeIds.length > 0 || plans.length > 0;
+    const dirty = !!plannedTime || (!!plannedDate && plannedDate !== startPlanDate) || !!carId || employeeIds.length > 0 || plans.length > 0;
     if (dirty && !(await confirmDialog("Вийти без збереження? Незбережені зміни плану буде втрачено."))) return;
     exitPlanner();
   }

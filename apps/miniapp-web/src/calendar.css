@@ -58,3 +58,13 @@
 .calendar-trip > summary time { flex-shrink: 0; }
 .calendar-trip-detail { padding: 10px 12px; border-top: 1px solid var(--tg-border); }
 .calendar-undated > summary { padding: 10px 0; cursor: pointer; }
+
+.calendar-day-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+.calendar-day-heading h2 { margin: 0; }

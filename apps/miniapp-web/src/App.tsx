@@ -38,6 +38,7 @@ const DEFAULT_NEW_DESIGN = false;
 
 export default function App() {
   const { backdatedEntryEnabled, refreshFeatures, setBackdatedEntryEnabled } = useAppFeatures();
+  const [calendarPlanDate, setCalendarPlanDate] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>("menu");
   const [toast, setToast] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
@@ -159,13 +160,21 @@ export default function App() {
       <div style={authError ? {display:'none'} : undefined}>
       {toast && <div className="toast">{toast}</div>}
 
-      {screen === "menu" && <Menu userName={user?.first_name} isAdmin={me?.role === "ADMIN"} onNavigate={setScreen} />}
-      {screen === "calendar" && <TripCalendar onBack={goMenu} isAdmin={me.role === "ADMIN"} />}
+      {screen === "menu" && <Menu userName={user?.first_name} isAdmin={me?.role === "ADMIN"} onNavigate={(next) => { setCalendarPlanDate(null); setScreen(next); }} />}
+      {screen === "calendar" && <TripCalendar initialDate={calendarPlanDate} onBack={() => {
+        setCalendarPlanDate(null);
+        goMenu();
+      }} isAdmin={me.role === "ADMIN"} onPlan={(date) => {
+        setCalendarPlanDate(date);
+        setScreen("roadTimesheet");
+      }} />}
       {screen === "logistics" && <Logistics onBack={goMenu} onSaved={showSavedToast} />}
       {screen === "materials" && <Materials onBack={goMenu} onSaved={showSavedToast} />}
       {screen === "roadTimesheet" && (
         <RoadTimesheet
-          onBack={goMenu}
+          onBack={calendarPlanDate ? () => setScreen("calendar") : goMenu}
+          startPlanDate={calendarPlanDate}
+          onPlannerExit={calendarPlanDate ? () => setScreen("calendar") : undefined}
           onSaved={showSavedToast}
           backdatedEntryEnabled={backdatedEntryEnabled}
           onOpenRetro={() => { if (backdatedEntryEnabled) setScreen("roadTimesheetRetro"); }}
