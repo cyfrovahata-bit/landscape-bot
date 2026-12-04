@@ -4,17 +4,17 @@
 }
 
 :root[data-design="new"] {
-  --tg-bg: #f5faf5;
-  --tg-secondary-bg: #f9fcf8;
+  --tg-bg: #f6f8f5;
+  --tg-secondary-bg: #fcfdfb;
   --tg-text: #17392b;
   --tg-hint: #4e685b;
   --tg-link: #246044;
-  --tg-button: #286345;
+  --tg-button: #215840;
   --tg-button-text: #fff;
-  --tg-border: #c7dacd;
+  --tg-border: #d8e2da;
   --design-pressed: #dceee0;
   --design-header: #deefe2;
-  --design-radius: 14px;
+  --design-radius: 16px;
 }
 
 :root[data-design="new"][data-theme="dark"] {
@@ -42,15 +42,11 @@
   background: var(--design-pressed);
 }
 
-[data-design="new"] .theme-toggle {
-  box-shadow: none;
-}
-
 [data-design="new"] .menu-header {
   margin: 12px 12px 0;
   padding: 20px 16px;
   border-radius: 20px 20px 0 0;
-  background: var(--design-header);
+  background: linear-gradient(180deg, var(--design-header), var(--tg-secondary-bg));
   text-align: left;
 }
 
@@ -71,7 +67,6 @@
   gap: 0;
   margin: 0 12px 12px;
   padding: 0 14px;
-  background: var(--tg-secondary-bg);
   border-radius: 0 0 20px 20px;
 }
 
@@ -123,47 +118,101 @@
 
 /* Shared surfaces and actions for screens migrated to the new design. */
 [data-design="new"] {
+  --design-action-radius: 12px;
+  --design-primary-top: #347454;
+  --design-primary-fill: linear-gradient(180deg, var(--design-primary-top), var(--tg-button));
+  --design-secondary-fill: linear-gradient(180deg, var(--design-surface), var(--tg-secondary-bg));
+  --design-highlight: inset 0 1px rgb(255 255 255 / 24%);
+  --design-action-shadow: 0 1px 2px rgb(18 54 36 / 8%);
+  --design-primary-shadow: var(--design-highlight), 0 3px 7px rgb(18 54 36 / 20%);
+  --design-surface-shadow: 0 3px 10px rgb(18 54 36 / 6%);
+  --design-dialog-shadow: 0 16px 48px rgb(15 34 24 / 22%);
   --design-muted: #555d58;
   --design-caption: #767d79;
   --design-title: #343d37;
-  --design-surface: #fff;
+  --design-surface: #fefefd;
   --design-line: #dce2dd;
   --design-danger: #a9232e;
 }
 
 :root[data-design="new"][data-theme="dark"] {
+  --design-primary-top: #cbefd5;
+  --design-secondary-fill: linear-gradient(180deg, #243d30, var(--design-surface));
+  --design-action-shadow: 0 1px 3px rgb(0 0 0 / 22%);
+  --design-primary-shadow: var(--design-highlight), 0 3px 7px rgb(0 0 0 / 26%);
+  --design-surface-shadow: 0 3px 10px rgb(0 0 0 / 16%);
+  --design-dialog-shadow: 0 16px 48px rgb(0 0 0 / 45%);
   --design-muted: #bbcbc0;
-  --design-caption: #9dafA3;
+  --design-caption: #9dafa3;
   --design-title: #e5f3e9;
   --design-surface: var(--tg-secondary-bg);
   --design-line: var(--tg-border);
   --design-danger: #ff8a83;
 }
 
-[data-design="new"] .design-controls :is(.design-surface, .list, .picked-panel, .search-box) {
+[data-design="new"] :is(.design-surface, .list, .picked-panel, .search-box, .calendar-grid, .calendar-trip, .approval-card, .active-work-card, .suggestion-card, .compact-dialog) {
   background: var(--design-surface);
   border: 1px solid var(--design-line);
   border-radius: var(--design-radius);
+  box-shadow: var(--design-surface-shadow);
+}
+
+[data-design="new"] .menu-grid {
+  background: var(--design-surface);
+  box-shadow: var(--design-surface-shadow);
+}
+
+[data-design="new"] .compact-dialog {
+  box-shadow: var(--design-dialog-shadow);
+}
+
+[data-design="new"] .compact-dialog-list.list {
+  box-shadow: none;
 }
 
 [data-design="new"] .design-action {
   min-height: 36px;
   padding: 5px 10px;
   border: 1px solid var(--design-line);
-  border-radius: 10px;
-  background: var(--design-surface);
   color: var(--tg-link);
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 
-[data-design="new"] .design-action:active {
-  background: var(--design-pressed);
+[data-design="new"] :is(.design-action, .chip:not(.chip-ghost), .theme-toggle, .keypad-key, .compact-select, .bulk-select-btn, .work-bulk-select-btn, .coef-btn) {
+  border-radius: var(--design-action-radius);
+  background: var(--design-secondary-fill);
+  box-shadow: var(--design-action-shadow);
 }
 
-[data-design="new"] .design-action.selected {
-  background: var(--tg-button);
+[data-design="new"] .main-button button {
+  border-radius: var(--design-action-radius);
+}
+
+[data-design="new"] :is(.main-button button:not(:disabled), .design-action.selected, .chip.selected, .calendar-grid > button[aria-pressed="true"], .bulk-select-btn.active, .work-bulk-select-btn.active, .coef-btn.selected) {
+  background: var(--design-primary-fill);
   color: var(--tg-button-text);
+  box-shadow: var(--design-primary-shadow);
+}
+
+[data-design="new"] :is(.design-action, .chip:not(.chip-ghost), .theme-toggle, .keypad-key, .compact-select, .bulk-select-btn, .work-bulk-select-btn, .coef-btn):active:not(:disabled) {
+  background: var(--design-pressed);
+  color: var(--tg-text);
+  box-shadow: inset 0 1px 2px rgb(18 54 36 / 12%);
+}
+
+[data-design="new"] :is(.main-button button, .calendar-grid > button):active:not(:disabled) {
+  box-shadow: var(--design-highlight);
+}
+
+[data-design="new"] :is(button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--tg-link);
+  outline-offset: 2px;
+}
+
+[data-design="new"] :is(.field :is(input, select, textarea), .hours-input) {
+  background: var(--design-surface);
+  border-color: var(--design-line);
 }
 
 [data-design="new"] .design-controls .main-button button {
@@ -176,11 +225,6 @@
   min-height: 44px;
   padding: 6px 4px;
   border-color: var(--design-line);
-  background: var(--design-surface);
-}
-
-[data-design="new"] .design-controls .keypad-key:active {
-  background: var(--design-pressed);
 }
 
 .field > .compact-select {
