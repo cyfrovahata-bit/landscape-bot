@@ -2480,6 +2480,11 @@ export function RoadTimesheet({
   }
 
 
+  function workPickerUnit(work: PlannedWork) {
+    const catalogWork = works.find((item) => item.id === work.workId);
+    return catalogWork ? catalogWork.unit : work.unit;
+  }
+
   /** One selectable work row in the PLAN_WORKS picker -- rendered both
    * directly under a category and inside a subcategory group. */
   function workPickerCell(objectId: string, w: Work) {
@@ -4793,7 +4798,7 @@ export function RoadTimesheet({
                 <div className="picked-list">
                   {planFor(planObjectId).works.map((w) => (
                     <div className="picked-item" key={w.workId}>
-                      <span>{w.workName}</span>
+                      <span><WorkPickerText name={w.workName} unit={workPickerUnit(w)} /></span>
                       <button
                         className="picked-remove"
                         aria-label={`Прибрати ${w.workName}`}
@@ -4981,7 +4986,7 @@ export function RoadTimesheet({
                     return (
                       <div key={w.workId} className="cell-row">
                         <button className="cell" onClick={() => openVolumeDetail(planObjectId, w)}>
-                          <span className="cell-title">{w.workName}</span>
+                          <span className="cell-title"><WorkPickerText name={w.workName} unit={workPickerUnit(w)} /></span>
                           {filled ? (
                             <span className="badge ok">
                               {w.volume} {w.unit}
@@ -5813,7 +5818,7 @@ export function RoadTimesheet({
                                       >
                                         <span className="cell-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
                                           <span className={`checkbox ${mine ? "checked" : ""}`}>{mine ? "✓" : ""}</span>
-                                          {w.workName}
+                                          <span><WorkPickerText name={w.workName} unit={workPickerUnit(w)} /></span>
                                         </span>
                                         {others.length > 0 && <span className="badge warn">також {others.map((x) => shortName(employeeName(x))).join(", ")}</span>}
                                       </button>
