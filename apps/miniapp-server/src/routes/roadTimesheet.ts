@@ -38,7 +38,7 @@ import {
   writeAccountingReportForDay,
   type LockedTx,
 } from "@landscape/core";
-import { and, eq, inArray, desc, lt, gte } from "drizzle-orm";
+import { and, eq, inArray, desc, lt, gte, lte } from "drizzle-orm";
 import { normRole } from "../authMiddleware.js";
 import { removedHeldEmployees } from "../lib/reservationRoster.js";
 // Чиста арифметика дня -- винесена в окремий модуль, бо цей файл при імпорті
@@ -514,6 +514,10 @@ async function fetchAllTrips(date: string, foremanTgId: number, executor: typeof
     .where(and(eq(schema.events.date, date), eq(schema.events.foremanTgId, BigInt(foremanTgId)), eq(schema.events.type, "RTS_SAVE")))
     .orderBy(desc(schema.events.ts));
 
+  return parseStoredTrips(rows);
+}
+
+function parseStoredTrips(rows: (typeof schema.events.$inferSelect)[]): StoredTrip[] {
   const byTripSeq = new Map<number, StoredTrip>();
   for (const row of rows) {
     let payload: {
@@ -565,6 +569,52 @@ async function fetchAllTrips(date: string, foremanTgId: number, executor: typeof
   return [...byTripSeq.values()].sort((a, b) => a.tripSeq - b.tripSeq);
 }
 
+
+/** Submitted legs for the calendar. Only calendar fields, never payroll. */
+roadTimesheetRouter.get("/calendar", async (req, res) => {
+  const from = String(req.query.from ?? "");
+  const to = String(req.query.to ?? "");
+  const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
+    && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+  if (!validDate(from) || !validDate(to) || from > to || Date.parse(to) - Date.parse(from) > 42 * 86400000) {
+    res.status(400).json({ error: "Некоректний період календаря" });
+    return;
+  }
+  const owner = req.user!.role === "ADMIN" ? undefined : eq(schema.events.foremanTgId, BigInt(req.user!.tgId));
+  const [rows, users, cars, employees, works] = await Promise.all([
+    db.select().from(schema.events).where(and(eq(schema.events.type, "RTS_SAVE"), gte(schema.events.date, from), lte(schema.events.date, to), owner)).orderBy(desc(schema.events.ts)),
+    db.select().from(schema.users),
+    db.select().from(schema.cars),
+    db.select().from(schema.employees),
+    db.select().from(schema.works),
+  ]);
+  const names = new Map(users.map(u => [String(u.tgId), u.pib]));
+  const carNames = new Map(cars.map(c => [c.id, c.name]));
+  const units = new Map(works.map(w => [w.id, w.unit ?? ""]));
+  const people = new Map(employees.map(e => [e.id, e.name]));
+  const grouped = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const key = `${row.date}|${row.foremanTgId}`;
+    const group = grouped.get(key) ?? [];
+    group.push(row);
+    grouped.set(key, group);
+  }
+  const trips = [...grouped.values()].flatMap(group => parseStoredTrips(group).map(trip => ({
+    id: trip.eventId,
+    date: group[0].date,
+    foremanTgId: Number(group[0].foremanTgId),
+    foremanName: names.get(String(group[0].foremanTgId)) ?? String(group[0].foremanTgId),
+    carName: carNames.get(trip.carId ?? "") ?? "",
+    employeeNames: trip.employeeIds.map(id => people.get(id) ?? id),
+    objects: trip.objects.map(object => ({
+      objectId: object.objectId, objectName: object.objectName,
+      works: object.works.map(work => ({ workId: work.workId, workName: work.workName, volume: work.volume, unit: units.get(work.workId) ?? "" })),
+    })),
+    km: trip.km ?? (trip.odoEnd != null && trip.odoStart != null ? trip.odoEnd - trip.odoStart : 0),
+    status: trip.status === "ЗАТВЕРДЖЕНО" ? "approved" : trip.status === "ПОВЕРНУТО" ? "returned" : "pending",
+  })));
+  res.json({ trips });
+});
 
 /**
  * POST /api/road-timesheet — final save for the day, submitted once the

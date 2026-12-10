@@ -6,6 +6,17 @@ import { confirmDialog, haptic, useTelegramBackButton } from "../lib/telegram";
 
 const views = [["day", "День"], ["week", "Тиждень"], ["month", "Місяць"]] as const;
 type View = (typeof views)[number][0];
+type CompletedTrip = {
+  id: string; date: string; foremanTgId: number; foremanName: string;
+  carName: string; employeeNames: string[]; km: number;
+  status: "approved" | "returned" | "pending";
+  objects: Array<{ objectId: string; objectName: string; works: Array<{ workId: string; workName: string; volume?: number | string; unit?: string }> }>;
+};
+const statuses = {
+  approved: { text: "Затверджено", style: "ok" },
+  pending: { text: "На підтвердженні", style: "warn" },
+  returned: { text: "Повернуто", style: "warn" },
+};
 const shortDate = new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "short", timeZone: "UTC" });
 const monthLabel = new Intl.DateTimeFormat("uk-UA", { month: "long", year: "numeric", timeZone: "UTC" });
 const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
@@ -40,6 +51,8 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
   const today = todayISO();
   const [selected, setSelected] = useState(initialDate ?? today);
   const [view, setView] = useState<View>("month");
+  const [completed, setCompleted] = useState<CompletedTrip[] | null>(null);
+  const [completedError, setCompletedError] = useState("");
   const [plans, setPlans] = useState<TripPlan[] | null>(null);
   const [foreman, setForeman] = useState("");
   const [error, setError] = useState("");
@@ -55,7 +68,10 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
     return () => { active = false; };
   }, [attempt]);
 
-  const foremen = new Map(plans?.map((plan) => [plan.foremanTgId, plan.foremanName]));
+  const foremen = new Map<number, string>([
+    ...(plans ?? []).map(plan => [plan.foremanTgId, plan.foremanName] as const),
+    ...(completed ?? []).map(trip => [trip.foremanTgId, trip.foremanName] as const),
+  ]);
   const visible = (plans ?? []).filter((plan) => !foreman || String(plan.foremanTgId) === foreman);
   const byDate = new Map<string, TripPlan[]>();
   const undated: TripPlan[] = [];
@@ -70,6 +86,14 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
   }
   const dayPlans = (byDate.get(selected) ?? []).sort((a, b) =>
     (a.plannedTime ?? "24:00").localeCompare(b.plannedTime ?? "24:00"));
+  const visibleCompleted = (completed ?? []).filter(trip => !foreman || String(trip.foremanTgId) === foreman);
+  const completedByDate = new Map<string, CompletedTrip[]>();
+  for (const trip of visibleCompleted) {
+    const group = completedByDate.get(trip.date) ?? [];
+    group.push(trip);
+    completedByDate.set(trip.date, group);
+  }
+  const dayCompleted = completedByDate.get(selected) ?? [];
   const week = monday(selected);
   const monthStart = selected.slice(0, 7) + "-01";
   const monthGridStart = monday(monthStart);
@@ -79,6 +103,18 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
   const label = view === "day" ? shortDate.format(dateAt(selected))
     : view === "week" ? `${shortDate.format(dateAt(week))} – ${shortDate.format(dateAt(shiftDay(week, 6)))}`
     : monthLabel.format(dateAt(selected));
+
+  const rangeFrom = view === "day" ? selected : view === "week" ? week : monthGridStart;
+  const rangeTo = view === "day" ? selected : view === "week" ? shiftDay(week, 6) : monthGridEnd;
+  useEffect(() => {
+    let active = true;
+    setCompleted(null);
+    setCompletedError("");
+    api.get<{ trips: CompletedTrip[] }>(`/api/road-timesheet/calendar?from=${rangeFrom}&to=${rangeTo}`)
+      .then(({ trips }) => { if (active) setCompleted(trips); })
+      .catch((error: Error) => { if (active) setCompletedError(error.message || "Не вдалося завантажити виконані виїзди."); });
+    return () => { active = false; };
+  }, [rangeFrom, rangeTo, attempt]);
 
   function move(amount: number) {
     setSelected(view === "month" ? shiftMonth(selected, amount) : shiftDay(selected, amount * (view === "week" ? 7 : 1)));
@@ -107,7 +143,7 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
         <summary>
           <span><strong>{plan.objects.map((object) => object.objectName).join(", ") || plan.carName || "Виїзд"}</strong>
             <span className="hint">{plan.foremanName}</span></span>
-          {plan.plannedTime && <time>{plan.plannedTime}</time>}
+          <span className="calendar-trip-meta"><span className="badge badge-sm">Заплановано</span>{plan.plannedTime && <time>{plan.plannedTime}</time>}</span>
         </summary>
         <div className="calendar-trip-detail">
           {plan.carName && <div>Авто · {plan.carName}</div>}
@@ -128,6 +164,25 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
         </div>
       </details>
     );
+  }
+
+  function renderCompleted(trip: CompletedTrip) {
+    const status = statuses[trip.status];
+    return <details key={trip.id} className="calendar-trip design-surface">
+      <summary>
+        <span><strong>{trip.objects.map(object => object.objectName).join(", ") || trip.carName || "Виїзд"}</strong>
+          <span className="hint">{trip.foremanName}</span></span>
+        <span className="calendar-trip-meta"><span className={`badge badge-sm ${status.style}`}>{status.text}</span><span className="hint">{trip.km} км</span></span>
+      </summary>
+      <div className="calendar-trip-detail">
+        {trip.carName && <div>Авто · {trip.carName}</div>}
+        {!!trip.employeeNames.length && <div>Люди · {trip.employeeNames.join(", ")}</div>}
+        {trip.objects.map(object => <div key={object.objectId}>
+          <strong>{object.objectName}</strong>
+          {!!object.works.length && <ul>{object.works.map(work => <li key={work.workId}>{work.workName}{work.volume != null && work.volume !== "" ? ` · ${work.volume}${work.unit ? " " + work.unit : ""}` : ""}</li>)}</ul>}
+        </div>)}
+      </div>
+    </details>;
   }
 
   return (
@@ -157,7 +212,7 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
           {weekdays.map((name) => <span className="hint" key={name}>{name}</span>)}
           {Array.from({ length: gridLength }, (_, index) => {
             const key = shiftDay(view === "week" ? week : monthGridStart, index);
-            const count = byDate.get(key)?.length ?? 0;
+            const count = (byDate.get(key)?.length ?? 0) + (completedByDate.get(key)?.length ?? 0);
             return (
               <button type="button" key={key} aria-pressed={key === selected} aria-current={key === today ? "date" : undefined} data-has-trips={count > 0}
                 aria-label={`${shortDate.format(dateAt(key))}, виїздів: ${count}`}
@@ -177,7 +232,11 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
       {actionError && <p role="alert">{actionError}</p>}
       {error ? <div role="alert"><p>{error}</p><button className="chip design-action" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Повторити</button></div>
         : !plans ? <p className="hint" role="status">Завантаження…</p>
-        : dayPlans.length ? dayPlans.map(renderPlan) : <p className="hint">На цей день виїздів немає.</p>}
+        : dayPlans.map(renderPlan)}
+      {completedError ? <div role="alert"><p>{completedError}</p><button className="chip design-action" onClick={() => setAttempt(value => value + 1)}>Повторити</button></div>
+        : !completed ? <p className="hint" role="status">Завантаження виконаних виїздів…</p>
+        : dayCompleted.map(renderCompleted)}
+      {!error && !completedError && plans && completed && !dayPlans.length && !dayCompleted.length && <p className="hint">На цей день виїздів немає.</p>}
       {undated.length > 0 && <details className="calendar-undated"><summary>Без дати <span className="badge">{undated.length}</span></summary>
         <p className="hint">Щоб виїзд з’явився в календарі, вкажіть дату в його плані у «Дорожньому табелі».</p>
         {undated.map(renderPlan)}

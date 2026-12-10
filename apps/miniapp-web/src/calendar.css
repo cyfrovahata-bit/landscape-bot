@@ -88,3 +88,6 @@
 
 .calendar-trip-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .trip-calendar .calendar-delete { color: var(--design-danger, var(--tg-destructive-text, #b4232c)); }
+
+.calendar-trip-meta { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 48%; }
+.calendar-trip-meta .badge { white-space: normal; text-align: right; }
