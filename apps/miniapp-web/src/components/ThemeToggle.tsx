@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 type Theme = "light" | "dark";
 const STORAGE_KEY = "greenhand:theme";
@@ -22,7 +22,7 @@ if (window.Telegram?.WebApp.colorScheme !== "dark") {
 const startingTheme = initialTheme();
 document.documentElement.dataset.theme = startingTheme;
 
-export function ThemeToggle({ onCalendar }: { onCalendar?: () => void }) {
+export function ThemeToggle({ onCalendar, accessory }: { onCalendar?: () => void; accessory?: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(startingTheme);
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
@@ -51,6 +51,7 @@ export function ThemeToggle({ onCalendar }: { onCalendar?: () => void }) {
           </>}
         </svg>
       </button>
+      {accessory}
     </div>
   );
 }

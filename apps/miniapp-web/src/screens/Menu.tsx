@@ -6,6 +6,7 @@
 export type Screen =
   | "menu"
   | "calendar"
+  | "objectsMap"
   | "logistics"
   | "roadTimesheet"
   | "roadTimesheetRetro"

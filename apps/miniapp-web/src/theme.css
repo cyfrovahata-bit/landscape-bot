@@ -111,3 +111,33 @@
 @media (prefers-reduced-motion: no-preference) {
   .theme-toggle { transition: transform 120ms ease, border-color 120ms ease; }
 }
+
+/* Admin popover shares the existing theme controls and remains compact. */
+.admin-menu { position: relative; flex: none; }
+.admin-menu-panel {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(280px, calc(100vw - 32px));
+  padding: 6px;
+  border: 1px solid var(--tg-border);
+  border-radius: 18px;
+  background: var(--tg-secondary-bg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .15);
+}
+.admin-menu-panel[hidden] { display: none; }
+.admin-menu-heading { padding: 9px 10px 6px; font-size: 11px; font-weight: 600; color: var(--tg-hint); }
+.admin-menu-panel .theme-toolbar { padding: 0; display: block; }
+.admin-menu-panel :is(.admin-menu-row, .admin-feature-toggle) {
+  width: 100%; min-height: 46px; padding: 5px 8px; gap: 9px; border: 0;
+  border-radius: 11px; box-shadow: none; background: transparent; text-align: left;
+}
+.admin-menu-panel .admin-feature-icon { width: 32px; height: 32px; border-radius: 9px; }
+.admin-menu-panel .admin-feature-label { flex: 1; }
+.admin-menu-panel .admin-menu-chevron { margin-left: auto; color: var(--tg-hint); font-size: 21px; }
+.admin-menu-panel small { font-size: 10px; color: var(--tg-hint); margin-left: 4px; }
+.admin-menu-divider { height: 1px; background: var(--tg-border); margin: 4px 8px; }
+[data-design="new"] .admin-menu-panel :is(.admin-menu-row, .admin-feature-toggle) {
+  border: 0; box-shadow: none; background: transparent;
+}

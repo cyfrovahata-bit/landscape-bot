@@ -1,6 +1,6 @@
 import { TripCalendar } from "./screens/TripCalendar";
 import { ThemeToggle } from "./components/ThemeToggle";
-import { BackdatedEntryToggle } from "./components/BackdatedEntryToggle";
+import { AdminMenu } from "./components/AdminMenu";
 import { useAppFeatures } from "./lib/features";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { initTelegramApp, getInitDataUser } from "./lib/telegram";
@@ -32,8 +32,6 @@ function readApprovalDeepLink(): { date: string; foremanTgId: number } | null {
   return { date, foremanTgId };
 }
 
-const DESIGN_PREVIEW_ADMIN_ID = 429740292;
-const DESIGN_STORAGE_KEY = `greenhand:design:${DESIGN_PREVIEW_ADMIN_ID}`;
 const DEFAULT_NEW_DESIGN = false;
 
 export default function App() {
@@ -45,15 +43,17 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
-  const [designPreference, setDesignPreference] = useState<boolean | null>(() => {
-    try {
-      const saved = localStorage.getItem(DESIGN_STORAGE_KEY);
-      if (saved === "new" || saved === "classic") return saved === "new";
-    } catch { /* Storage is optional. */ }
-    return null;
-  });
-  const canPreviewDesign = !authError && me?.role === "ADMIN" && me.tgId === DESIGN_PREVIEW_ADMIN_ID;
-  const newDesign = canPreviewDesign ? designPreference ?? DEFAULT_NEW_DESIGN : DEFAULT_NEW_DESIGN;
+  const [designPreferences, setDesignPreferences] = useState<Record<number, boolean>>({});
+  const canPreviewDesign = !authError && me?.role === "ADMIN";
+  const designStorageKey = me ? `greenhand:design:${me.tgId}` : null;
+  let savedDesign = DEFAULT_NEW_DESIGN;
+  if (designStorageKey) {
+    try { savedDesign = localStorage.getItem(designStorageKey) === "new"; }
+    catch { /* Storage is optional. */ }
+  }
+  const newDesign = canPreviewDesign && me
+    ? designPreferences[me.tgId] ?? savedDesign
+    : DEFAULT_NEW_DESIGN;
 
   useLayoutEffect(() => {
     if (newDesign) document.documentElement.dataset.design = "new";
@@ -61,11 +61,11 @@ export default function App() {
   }, [newDesign]);
 
   function toggleDesign() {
+    if (!canPreviewDesign || !me || !designStorageKey) return;
     const next = !newDesign;
-    setDesignPreference(next);
-    try {
-      localStorage.setItem(DESIGN_STORAGE_KEY, next ? "new" : "classic");
-    } catch { /* Keep the session choice. */ }
+    setDesignPreferences(previous => ({ ...previous, [me.tgId]: next }));
+    try { localStorage.setItem(designStorageKey, next ? "new" : "classic"); }
+    catch { /* Keep the session choice. */ }
   }
 
   const identityRefreshRef=useRef<Promise<void>|null>(null);
@@ -144,17 +144,14 @@ export default function App() {
 
   return (
     <>
-      {me.role === "ADMIN" && <BackdatedEntryToggle enabled={backdatedEntryEnabled} onChange={setBackdatedEntryEnabled} />}
-      <ThemeToggle onCalendar={screen === "menu" && !authError ? () => setScreen("calendar") : undefined} />
-      {canPreviewDesign && screen === "menu" && (
-        <div className="theme-toolbar">
-          <button className="theme-toggle" type="button" role="switch"
-            aria-label="Новий стиль" aria-checked={newDesign} onClick={toggleDesign}>
-            <span>{newDesign ? "Новий стиль" : "Старий стиль"}</span>
-            <span className="theme-toggle-track" aria-hidden="true"><span /></span>
-          </button>
-        </div>
-      )}
+      <ThemeToggle
+        onCalendar={me.role !== "ADMIN" && screen === "menu" && !authError ? () => setScreen("calendar") : undefined}
+        accessory={canPreviewDesign && screen === "menu" ? (
+          <AdminMenu backdatedEntryEnabled={backdatedEntryEnabled}
+            onBackdatedChange={setBackdatedEntryEnabled} newDesign={newDesign} onDesignChange={toggleDesign}
+            onCalendar={() => setScreen("calendar")} onMap={() => setScreen("objectsMap")} />
+        ) : undefined}
+      />
       <SyncStatusPill />
       {authError && authPanel}
       {/* Hide, never unmount an editor with an unsaved in-memory snapshot. */}
@@ -193,6 +190,7 @@ export default function App() {
       {screen === "stats" && <Stats onBack={goMenu} isAdmin={me?.role === "ADMIN"} />}
       {screen === "adminOverview" && <AdminOverview onBack={goMenu} />}
       {screen === "actionLog" && <ActionLog onBack={goMenu} />}
+      {screen === "objectsMap" && canPreviewDesign && <ComingSoon title="Карта об’єктів" onBack={goMenu} />}
       {screen === "tools" && <ComingSoon title="🧰 Інструменти" onBack={goMenu} />}
       {screen === "approval" && (
         <Approval
