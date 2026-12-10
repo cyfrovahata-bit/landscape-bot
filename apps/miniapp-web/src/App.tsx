@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { iconText } from "./components/RoadIcon";
 import { TripCalendar } from "./screens/TripCalendar";
 import { ThemeToggle } from "./components/ThemeToggle";
@@ -32,6 +33,8 @@ function readApprovalDeepLink(): { date: string; foremanTgId: number } | null {
   if (!date || !foremanTgId) return null;
   return { date, foremanTgId };
 }
+
+const ObjectsMap = lazy(() => import("./features/objects-map/ObjectsMap").then(module => ({ default: module.ObjectsMap })));
 
 export default function App() {
   const { backdatedEntryEnabled, refreshFeatures, setBackdatedEntryEnabled, newDesignEnabled, setNewDesignEnabled } = useAppFeatures();
@@ -170,7 +173,7 @@ export default function App() {
       {screen === "stats" && <Stats onBack={goMenu} isAdmin={me?.role === "ADMIN"} />}
       {screen === "adminOverview" && <AdminOverview onBack={goMenu} />}
       {screen === "actionLog" && <ActionLog onBack={goMenu} />}
-      {screen === "objectsMap" && isAdmin && <ComingSoon title="Карта об’єктів" onBack={goMenu} />}
+      {screen === "objectsMap" && isAdmin && <Suspense fallback={<p className="hint">Завантаження карти…</p>}><ObjectsMap onBack={goMenu} /></Suspense>}
       {screen === "tools" && <ComingSoon title="🧰 Інструменти" onBack={goMenu} />}
       {screen === "approval" && (
         <Approval

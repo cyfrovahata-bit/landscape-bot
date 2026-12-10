@@ -1,0 +1,10 @@
+/* Only map-specific layout; colors, controls and cards inherit design.css. */
+.objects-map { padding-bottom: 24px; }
+.objects-map .search-box { width: 100%; box-sizing: border-box; }
+.objects-map .cell-title .cell-sub { display: block; margin-top: 3px; white-space: normal; }
+.objects-map-surface { overflow: hidden; margin: 12px 0; }
+.objects-map-canvas { width: 100%; height: clamp(240px, 42vh, 420px); }
+.objects-map-form { padding: 12px; }
+.objects-map-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.objects-map-actions .chip { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.objects-map-detail { margin-top: 12px; }

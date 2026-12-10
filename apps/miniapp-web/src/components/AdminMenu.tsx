@@ -70,7 +70,7 @@ export function AdminMenu({ backdatedEntryEnabled, onBackdatedChange, newDesign,
       </button>
       <button className="theme-toggle admin-menu-row" type="button" onClick={() => navigate(onMap)}>
         <span className="admin-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg></span>
-        <span>Карта об’єктів <small>Скоро</small></span><span className="admin-menu-chevron" aria-hidden="true">›</span>
+        <span>Карта об’єктів</span><span className="admin-menu-chevron" aria-hidden="true">›</span>
       </button>
       <div className="admin-menu-divider" />
       <BackdatedEntryToggle enabled={backdatedEntryEnabled} onChange={onBackdatedChange} />
