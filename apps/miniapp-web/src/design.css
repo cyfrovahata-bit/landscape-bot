@@ -293,7 +293,7 @@
 }
 [data-design="new"] .design-controls .unit-tabs { gap: 6px; margin: 8px 0; flex-wrap: wrap; }
 [data-design="new"] .design-controls .unit-tab { min-width: 65px; padding: 5px 7px; }
-[data-design="new"] .design-controls .back-row-actions { gap: 8px; }
+[data-design="new"] .design-controls .back-row-actions { gap: 8px; flex-wrap: wrap; align-items: center; }
 [data-design="new"] .design-controls .back-row .back-btn {
   display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 4px;
   font-size: 13px; line-height: 1.25;

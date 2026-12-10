@@ -1621,10 +1621,8 @@ export function RoadTimesheet({
   function applyPlanToBuilder(plan: TripPlan, opts: { withOdometer: boolean }) {
     setCarId(plan.carId);
     if (opts.withOdometer) {
-      // The reading the car came back with last time is what this day starts
-      // from -- the whole point of planning is not typing it again at 7am.
-      const last = lastOdometer[plan.carId];
-      setOdoStart(last !== undefined ? String(last) : "");
+      // A plan is not a real departure: require the actual starting reading.
+      setOdoStart("");
     }
     setEmployeeIds(plan.employeeIds);
     setPlans(
@@ -4229,12 +4227,12 @@ export function RoadTimesheet({
                 <span className="setup-icon accent-blue"><RoadIcon name="car" legacy="🚙" /></span>
                 <span className="cell-title">Авто</span>
               </span>
-              {carId && odoStart ? (
+              {carId && (planEditing || odoStart) ? (
                 <span className="badge ok">
-                  {cars.find((c) => c.id === carId)?.name ?? ""} · старт {odoStart} км
+                  {cars.find((c) => c.id === carId)?.name ?? ""}{!planEditing && <> · старт {odoStart} км</>}
                 </span>
               ) : (
-                <span className="badge"><span className="road-classic-label"><span className="road-classic-label"><span className="road-classic-label">не обрано</span><span className="road-new-label">Оберіть обʼєкти</span></span><span className="road-new-label">Оберіть людей</span></span><span className="road-new-label">Оберіть авто</span></span>
+                <span className="badge"><span className="road-classic-label">не обрано</span><span className="road-new-label">Оберіть авто</span></span>
               )}
             </button>
             <button className="cell" onClick={() => { setEditReturnStep("HUB"); setStep("PICK_PEOPLE"); }}>
@@ -4242,14 +4240,14 @@ export function RoadTimesheet({
                 <span className="setup-icon accent-purple"><RoadIcon name="person" legacy="👥" /></span>
                 <span className="cell-title">Люди</span>
               </span>
-              {employeeIds.length ? <span className="badge ok">{employeeIds.length} обрано</span> : <span className="badge">не обрано</span>}
+              {employeeIds.length ? <span className="badge ok">{employeeIds.length} обрано</span> : <span className="badge"><span className="road-classic-label">не обрано</span><span className="road-new-label">Оберіть людей</span></span>}
             </button>
             <button className="cell" onClick={() => setStep("PICK_OBJECTS")}>
               <span className="road-setup-label" style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span className="setup-icon accent-orange"><RoadIcon name="pin" legacy="📍" /></span>
                 <span className="cell-title">Обʼєкти</span>
               </span>
-              {plans.length ? <span className="badge ok">{plans.length} обрано</span> : <span className="badge">не обрано</span>}
+              {plans.length ? <span className="badge ok">{plans.length} обрано</span> : <span className="badge"><span className="road-classic-label">не обрано</span><span className="road-new-label">Оберіть обʼєкти</span></span>}
             </button>
             <button className="cell" onClick={() => plans.length && setStep("PLAN")} disabled={!plans.length}>
               <span className="road-setup-label" style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -4413,7 +4411,19 @@ export function RoadTimesheet({
               );
             })}
           </div>
-          <MainButton text="Далі → Одометр" onClick={() => setStep("ODO_START")} disabled={!carId} />
+          <MainButton
+            text={planEditing ? "Зберегти авто" : "Далі → Одометр"}
+            onClick={() => {
+              if (planEditing) {
+                setOdoStart("");
+                setOdoStartPhoto(null);
+                logChange(`Авто: ${cars.find((c) => c.id === carId)?.name ?? carId}`);
+                setStep("HUB");
+                setEditReturnStep("HUB");
+              } else setStep("ODO_START");
+            }}
+            disabled={!carId}
+          />
         </div>
       )}
 

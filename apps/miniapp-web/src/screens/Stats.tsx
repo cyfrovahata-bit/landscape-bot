@@ -105,7 +105,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
         </div>
       </div>
 
-      <div className="unit-tabs">
+      <div className="unit-tabs" style={{ margin: "8px 0" }}>
         <button className={`unit-tab ${tab === "objects" ? "selected" : ""}`} onClick={() => selectTab("objects")}>
           <RoadIcon name="pin" legacy="📍" /> Обʼєкти
         </button>
@@ -154,7 +154,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                     {expanded && (
                       <div className="design-card-detail">
                         <div className="approval-object">
-                          <div className="approval-sub">🛠 Роботи</div>
+                          <div className="approval-sub"><RoadIcon name="works" legacy="🛠" /> Роботи</div>
                           {o.works.length ? (
                             <div className="approval-rows">
                               {o.works.map((w, i) => (
