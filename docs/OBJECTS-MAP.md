@@ -9,8 +9,8 @@ No production deployment is authorized. Base: main at 9c4a3ad. Only feature bran
 
 ## Google Cloud setup (do tomorrow)
 1. Open https://console.cloud.google.com/google/maps-apis/overview in your chosen Cloud project (or create GreenHand Maps). Link billing, review quotas and set budget alerts (alerts are not a hard spending cap).
-2. Enable **Maps JavaScript API**. No Geocoding API, Places API or Routes API required for this version. See https://developers.google.com/maps/documentation/javascript/advanced-markers/start.
-3. Create a browser API key. Application restriction: Websites (HTTP referrers), initially `https://greenhand-test-test.up.railway.app/*` only if this domain is the actual isolated test service chosen for deployment. Do not allow wildcards for all hosts. API restriction: Maps JavaScript API only. For production, use a separate restricted key and the verified production hostname. Browser keys are intentionally visible to the browser; restrictions are essential, never use the service account key.
+2. Enable **Maps JavaScript API**. Enable Geocoding API for address search. No Places API or Routes API required. See https://developers.google.com/maps/documentation/javascript/advanced-markers/start.
+3. Create a browser API key. Application restriction: Websites (HTTP referrers), initially `https://greenhand-test-test.up.railway.app/*` only if this domain is the actual isolated test service chosen for deployment. Do not allow wildcards for all hosts. API restriction: Maps JavaScript API and Geocoding API. For production, use a separate restricted key and the verified production hostname. Browser keys are intentionally visible to the browser; restrictions are essential, never use the service account key.
 4. Create a JavaScript map ID under Maps Management (vector or raster). For testing only, `DEMO_MAP_ID` is accepted. The map ID is required for Advanced Markers.
 5. Configure the separate test service environment variables (not production):
    - `GOOGLE_MAPS_BROWSER_KEY`
@@ -26,3 +26,6 @@ Official references:
 
 ## Boundary
 No direct in-app route polyline, calculated road distance or GPS tracking yet; those require a separate explicitly approved feature and Routes API or GPS permissions. External Google Maps provides driving directions; the app records mileage via existing workflow.
+
+## Object-card UX update
+Migration 0023 adds independent street address and notes and allows missing coordinates. Geocoding API must also be enabled and permitted by the browser key for address search; geocoding only centers the map. User-selected pin and user-entered verified address/notes are saved; provider search results are not stored as shared Google content. No production dictionary address is overwritten. The overview map and inline editor use the same MapCanvas.

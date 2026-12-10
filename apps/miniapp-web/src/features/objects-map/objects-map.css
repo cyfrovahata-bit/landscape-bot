@@ -8,3 +8,16 @@
 .objects-map-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .objects-map-actions .chip { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .objects-map-detail { margin-top: 12px; }
+.objects-map-summary { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0; font-size:14px; }
+.objects-map-top { scroll-margin-top: 12px; }
+.objects-map-notice { padding:8px 0; margin:0 0 8px; }
+.objects-map-list { display:grid; gap:8px; }
+.objects-map .objects-map-card { margin:0; overflow:hidden; }
+.objects-map-card > .cell { flex-wrap:nowrap; }
+.objects-map-card > .cell > .cell-title { flex:1; overflow-wrap:anywhere; }
+.objects-map-card > .objects-map-form { border-top:1px solid var(--design-line, var(--tg-border)); }
+.objects-map-info { display:grid; gap:4px; margin-bottom:12px; overflow-wrap:anywhere; }
+.objects-map-info .hint { margin:0; padding:0; }
+.objects-map-info > span:not(.hint) { white-space:pre-wrap; }
+.objects-map-actions .chip { flex:1 1 130px; }
+.objects-map-card .objects-map-canvas { height:280px; }

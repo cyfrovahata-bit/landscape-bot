@@ -8,7 +8,9 @@ type MapInstance = {
 };
 type Bounds = { extend(point: LatLng): void };
 type Marker = HTMLElement & { map: MapInstance | null };
+type Geocoder = { geocode(request: { address?: string; location?: LatLng; region?: string }): Promise<{ results: Array<{ formatted_address: string; geometry: { location: {lat(): number;lng(): number} } }> }> };
 type Maps = {
+  Geocoder: new () => Geocoder;
   Map: new (el: HTMLElement, options: Record<string, unknown>) => MapInstance;
   LatLngBounds: new () => Bounds;
   marker: { AdvancedMarkerElement: new (options: Record<string, unknown>) => Marker };
@@ -43,7 +45,7 @@ export function loadMaps(config: MapConfig): Promise<Maps> {
     script.onerror = () => done(new Error("Не вдалося завантажити Google Maps."));
     script.async = true;
     script.src = "https://maps.googleapis.com/maps/api/js?" + new URLSearchParams({
-      key: config.apiKey, v: "quarterly", libraries: "marker", language: "uk", region: "UA",
+      key: config.apiKey, v: "quarterly", libraries: "marker,geocoding", language: "uk", region: "UA",
       loading: "async", callback: "greenhandMapsReady",
     });
     document.head.append(script);

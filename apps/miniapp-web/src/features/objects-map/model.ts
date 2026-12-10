@@ -2,6 +2,7 @@ export type Coordinates = { latitude: number; longitude: number };
 export type MapObject = {
   id: string; name: string; address: string | null;
   latitude: number | null; longitude: number | null;
+  streetAddress?: string | null; notes?: string | null;
 };
 export type MapConfig = { apiKey: string; mapId: string };
 export type MapResponse = { objects: MapObject[]; config: MapConfig | null };
@@ -22,7 +23,7 @@ export function filterObjects(objects: MapObject[], search: string, group: strin
   return objects.filter(o =>
     (!group || groupName(o) === group) &&
     (status === "all" || (status === "located" ? hasPoint(o) : !hasPoint(o))) &&
-    terms.every(t => (o.name + " " + groupName(o)).toLocaleLowerCase("uk").includes(t))
+    terms.every(t => (o.name + " " + groupName(o) + " " + (o.streetAddress ?? "") + " " + (o.notes ?? "")).toLocaleLowerCase("uk").includes(t))
   ).sort((a, b) => a.name.localeCompare(b.name, "uk"));
 }
 // Google Maps URLs are cross-platform and need no API key. No origin is sent;
