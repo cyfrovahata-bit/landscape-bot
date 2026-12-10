@@ -32,5 +32,14 @@ test('backdated entry defaults off, only admin toggles it, and the choice persis
     assert.equal(row.updatedBy,7n);
     assert.equal((await set(false,true)).status,200);
     assert.equal(await isBackdatedEntryEnabled(db as any),false);
+    const setDesign=(enabled:unknown,admin=false)=>fetch(url+'/new-design',{method:'PUT',headers:{'content-type':'application/json','x-test-admin':admin?'yes':'no'},body:JSON.stringify({enabled})});
+    assert.equal((await (await fetch(url)).json()).newDesignEnabled,true);
+    assert.equal((await setDesign(false)).status,403);
+    assert.equal((await setDesign('false',true)).status,400);
+    assert.equal((await setDesign(false,true)).status,200);
+    assert.equal((await (await fetch(url)).json()).newDesignEnabled,false);
+    assert.equal((await (await fetch(url)).json()).backdatedEntryEnabled,false);
+    assert.equal((await setDesign(true,true)).status,200);
+    assert.equal((await (await fetch(url)).json()).newDesignEnabled,true);
   } finally {await new Promise<void>(r=>server.close(()=>r()));await pg.close();}
 });

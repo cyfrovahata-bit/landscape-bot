@@ -5,17 +5,36 @@ type Props = {
   backdatedEntryEnabled: boolean;
   onBackdatedChange: (enabled: boolean) => Promise<void>;
   newDesign: boolean;
-  onDesignChange: () => void;
+  onDesignChange: (enabled: boolean) => Promise<void>;
   onCalendar: () => void;
   onMap: () => void;
 };
 
 export function AdminMenu({ backdatedEntryEnabled, onBackdatedChange, newDesign, onDesignChange, onCalendar, onMap }: Props) {
   const [open, setOpen] = useState(false);
+  const [maintenance, setMaintenance] = useState(false);
+  const [savingDesign, setSavingDesign] = useState(false);
+  const [designError, setDesignError] = useState("");
+  const headingTaps = useRef({ count: 0, at: 0 });
+  function revealMaintenance() {
+    const now = Date.now();
+    const taps = headingTaps.current;
+    taps.count = now - taps.at > 1500 ? 1 : taps.count + 1;
+    taps.at = now;
+    if (taps.count >= 5) { setMaintenance(true); taps.count = 0; }
+  }
+  async function toggleDesign() {
+    if (savingDesign) return;
+    setSavingDesign(true);
+    setDesignError("");
+    try { await onDesignChange(!newDesign); }
+    catch (error) { setDesignError((error as Error).message); }
+    finally { setSavingDesign(false); }
+  }
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open) { setMaintenance(false); headingTaps.current.count = 0; return; }
     function outside(event: PointerEvent) {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     }
@@ -44,7 +63,7 @@ export function AdminMenu({ backdatedEntryEnabled, onBackdatedChange, newDesign,
       </svg>
     </button>
     <div id="admin-menu-panel" className="admin-menu-panel" hidden={!open}>
-      <div className="admin-menu-heading">Меню адміністратора</div>
+      <div className="admin-menu-heading" onClick={revealMaintenance}>Меню адміністратора</div>
       <button className="theme-toggle admin-menu-row" type="button" onClick={() => navigate(onCalendar)}>
         <span className="admin-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/></svg></span>
         <span>Календар</span><span className="admin-menu-chevron" aria-hidden="true">›</span>
@@ -55,12 +74,12 @@ export function AdminMenu({ backdatedEntryEnabled, onBackdatedChange, newDesign,
       </button>
       <div className="admin-menu-divider" />
       <BackdatedEntryToggle enabled={backdatedEntryEnabled} onChange={onBackdatedChange} />
-      <button className="theme-toggle admin-feature-toggle admin-menu-row" type="button" role="switch"
-        aria-label="Новий стиль" aria-checked={newDesign} onClick={onDesignChange}>
+      {maintenance && <><button className="theme-toggle admin-feature-toggle admin-menu-row" type="button" role="switch"
+        aria-label="Новий стиль для всіх" aria-checked={newDesign} disabled={savingDesign} onClick={() => void toggleDesign()}>
         <span className="admin-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/></svg></span>
-        <span className="admin-feature-label"><span>Новий стиль</span><span className="admin-feature-status">{newDesign ? "Увімкнено" : "Вимкнено"}</span></span>
+        <span className="admin-feature-label"><span>Новий стиль для всіх</span><span className="admin-feature-status">{savingDesign ? "Зберігаємо…" : newDesign ? "Увімкнено" : "Старий стиль"}</span></span>
         <span className="theme-toggle-track" aria-hidden="true"><span /></span>
-      </button>
+      </button>{designError && <div role="alert" className="hint">{designError}</div>}</>}
     </div>
   </div>;
 }

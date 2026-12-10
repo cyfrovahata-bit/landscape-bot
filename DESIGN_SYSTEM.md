@@ -1,5 +1,5 @@
 # GreenHand — Forest & Sage
-Design direction for the administrator's opt-in new style. Classic stays intact. This file describes styling, not business rules. Test before production promotion.
+Design direction for the default style for all users. Classic stays intact. This file describes styling, not business rules. Test before production promotion.
 
 ## Visual language
 Calm, refined, nature-inspired operational UI: forest-green actions, warm off-white backgrounds, sage surfaces, subdued semantic colors. No decorative gradients on every card: subtle tonal hierarchy and one primary action. Use the existing system font stack with Cyrillic support.
@@ -23,3 +23,7 @@ These are design targets, not a claim of comprehensive accessibility conformance
 
 ## Icons and avatars
 Use the shared RoadIcon outline collection and iconText for legacy UI labels; stroke 1.75, currentColor and 1.15em sizing. New theme shows SVGs, classic keeps original pictographs. Semantic accent colors distinguish warning and danger; initials use subdued sage variants. Do not convert user content, stored reports, or Telegram messages.
+
+
+## Global rollout and rollback
+The persisted app feature `newDesign` defaults to true. Clients refresh it every 15 seconds and on resume; prior per-user local preferences no longer apply. Classic CSS stays in the bundle. Only admins can change this global setting; the normal menu hides it. Emergency access: open the admin menu and tap its heading five times in succession; the global design switch appears until the menu closes. Changing it never reloads or unmounts an active trip.
