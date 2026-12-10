@@ -179,7 +179,7 @@
   overflow-wrap: anywhere;
 }
 
-[data-design="new"] :is(.design-action, .chip:not(.chip-ghost), .theme-toggle, .keypad-key, .compact-select, .bulk-select-btn, .work-bulk-select-btn, .coef-btn) {
+[data-design="new"] :is(.design-action, .chip:not(.chip-ghost), .theme-toggle, .keypad-key, .compact-select, .bulk-select-btn, .work-bulk-select-btn, .coef-btn, .design-controls .unit-tab) {
   border-radius: var(--design-action-radius);
   background: var(--design-secondary-fill);
   box-shadow: var(--design-action-shadow);
@@ -189,13 +189,13 @@
   border-radius: var(--design-action-radius);
 }
 
-[data-design="new"] :is(.main-button button:not(:disabled), .design-action.selected, .chip.selected, .calendar-grid > button[aria-pressed="true"], .bulk-select-btn.active, .work-bulk-select-btn.active, .coef-btn.selected) {
+[data-design="new"] :is(.main-button button:not(:disabled), .design-action.selected, .chip.selected, .calendar-grid > button[aria-pressed="true"], .design-controls .unit-tab.selected, .bulk-select-btn.active, .work-bulk-select-btn.active, .coef-btn.selected) {
   background: var(--design-primary-fill);
   color: var(--tg-button-text);
   box-shadow: var(--design-primary-shadow);
 }
 
-[data-design="new"] :is(.design-action, .chip:not(.chip-ghost), .theme-toggle, .keypad-key, .compact-select, .bulk-select-btn, .work-bulk-select-btn, .coef-btn):active:not(:disabled) {
+[data-design="new"] :is(.design-action, .chip:not(.chip-ghost), .theme-toggle, .keypad-key, .compact-select, .bulk-select-btn, .work-bulk-select-btn, .coef-btn, .design-controls .unit-tab):active:not(:disabled) {
   background: var(--design-pressed);
   color: var(--tg-text);
   box-shadow: inset 0 1px 2px rgb(18 54 36 / 12%);
@@ -264,3 +264,42 @@
 .compact-dialog-list > button { min-height: 42px; padding: 8px 10px; font-size: 14px; }
 .compact-dialog-list > button.selected { background: var(--design-pressed, var(--tg-bg)); }
 .compact-dialog-list > button[aria-pressed="true"]::after { content: "✓"; color: var(--tg-link); }
+
+
+/* Shared presentation for the audited screens; screen CSS owns layout only. */
+[data-design="new"] .design-controls .road-classic-label { display: none; }
+[data-design="new"] .design-controls .road-new-label { display: inline; }
+[data-design="new"] .design-controls .road-icon {
+  display: inline-block; width: 1.15em; height: 1.15em;
+  vertical-align: -.2em; flex: none;
+}
+[data-design="new"] .design-controls :is(.section-title, .approval-sub, .calendar-day-heading h2) {
+  color: var(--design-title); font-size: 16px; font-weight: 600;
+  text-transform: none; letter-spacing: normal;
+}
+[data-design="new"] .design-controls :is(.cell, .calendar-trip > summary) {
+  min-height: 46px; padding: 6px 12px; gap: 8px;
+}
+[data-design="new"] .design-controls :is(.cell-title, .work-picker-text, .approval-row-name, .calendar-trip > summary) {
+  min-width: 0; font-size: 14px; line-height: 1.3;
+  color: var(--tg-text); overflow-wrap: anywhere;
+}
+[data-design="new"] .design-controls :is(.cell-sub, .work-picker-description) {
+  color: var(--design-caption); font-size: 12px; white-space: normal;
+}
+[data-design="new"] .design-controls .checkbox { flex: 0 0 18px; width: 18px; height: 18px; }
+[data-design="new"] .design-controls :is(.chip, .unit-tab, .bulk-select-btn, .work-bulk-select-btn) {
+  min-height: 36px; font-size: 14px; line-height: 1.25; font-weight: 500;
+}
+[data-design="new"] .design-controls .unit-tabs { gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+[data-design="new"] .design-controls .unit-tab { min-width: 65px; padding: 5px 7px; }
+[data-design="new"] .design-controls .back-row-actions { gap: 8px; }
+[data-design="new"] .design-controls .back-row .back-btn {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 4px;
+  font-size: 13px; line-height: 1.25;
+}
+[data-design="new"] .design-controls :is(.danger-text, .danger-btn, .calendar-delete) { color: var(--design-danger); }
+[data-design="new"] .design-controls .step-badge { margin-inline: 12px; background: var(--design-header); color: var(--design-title); }
+[data-design="new"] .design-controls .big-number { font-variant-numeric: tabular-nums; font-weight: 600; }
+[data-design="new"] .design-controls .approval-nums { flex-wrap: wrap; justify-content: flex-end; max-width: 58%; }
+[data-design="new"] .design-controls .approval-object { border: 1px solid var(--design-line); border-radius: var(--design-action-radius); }

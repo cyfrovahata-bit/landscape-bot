@@ -405,7 +405,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
   useTelegramBackButton(goBack);
 
   return (
-    <div>
+    <div className="design-controls">
       <BackRow onBack={goBack} />
       <div className="header">
         <h1>🗓 Заднім числом</h1>

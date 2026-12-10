@@ -4,6 +4,7 @@ import { useClearErrorOnSuccess } from "../lib/useClearErrorOnSuccess";
 import { todayISO } from "../lib/date";
 import { fmtHours } from "../lib/hours";
 import { useTelegramBackButton } from "../lib/telegram";
+import { RoadIcon } from "../components/RoadIcon";
 import { BackRow } from "../components/BackRow";
 
 type WorkStat = { workName: string; unit: string; totalVolume: number; employeeNames: string[] };
@@ -83,10 +84,10 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
   }
 
   return (
-    <div>
+    <div className="design-controls">
       <BackRow onBack={onBack} onHome={onBack} />
       <div className="header">
-        <h1>📊 Статистика</h1>
+        <h1><RoadIcon name="chart" legacy="📊" /> Статистика</h1>
         <div className="hint">
           {from} — {to}
           {isAdmin ? " · усі бригадири" : ""}
@@ -94,30 +95,30 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
       </div>
 
       <div className="grid-2">
-        <div className="field" style={{ margin: 0 }}>
+        <div className="field field-flush">
           <label>Від</label>
           <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
         </div>
-        <div className="field" style={{ margin: 0 }}>
+        <div className="field field-flush">
           <label>До</label>
           <input type="date" value={to} min={from} max={todayISO()} onChange={(e) => setTo(e.target.value)} />
         </div>
       </div>
 
-      <div className="unit-tabs" style={{ margin: "8px 0" }}>
+      <div className="unit-tabs">
         <button className={`unit-tab ${tab === "objects" ? "selected" : ""}`} onClick={() => selectTab("objects")}>
-          📍 Обʼєкти
+          <RoadIcon name="pin" legacy="📍" /> Обʼєкти
         </button>
         <button className={`unit-tab ${tab === "employees" ? "selected" : ""}`} onClick={() => selectTab("employees")}>
-          👥 Люди
+          <RoadIcon name="person" legacy="👥" /> Люди
         </button>
         {isAdmin && (
           <button className={`unit-tab ${tab === "foremen" ? "selected" : ""}`} onClick={() => selectTab("foremen")}>
-            🧑‍🔧 Бригадири
+            <RoadIcon name="person" legacy="🧑‍🔧" /> Бригадири
           </button>
         )}
         <button className={`unit-tab ${tab === "cars" ? "selected" : ""}`} onClick={() => selectTab("cars")}>
-          🚙 Машини
+          <RoadIcon name="car" legacy="🚙" /> Машини
         </button>
       </div>
 
@@ -151,7 +152,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                       <span className="badge ok">{data.moneyApproved ? `${o.totalFund} ₴` : "🔒 •••"}</span>
                     </button>
                     {expanded && (
-                      <div style={{ padding: "0 12px 12px" }}>
+                      <div className="design-card-detail">
                         <div className="approval-object">
                           <div className="approval-sub">🛠 Роботи</div>
                           {o.works.length ? (
@@ -176,7 +177,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                             <div className="hint">Немає робіт</div>
                           )}
 
-                          <div className="approval-sub">👥 Люди та нарахування</div>
+                          <div className="approval-sub"><RoadIcon name="person" legacy="👥" /> Люди та нарахування</div>
                           {!data.moneyApproved ? (
                             <div className="hint">🔒 Буде видно після затвердження адміністратором</div>
                           ) : o.employees.length ? (
@@ -184,7 +185,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                               {o.employees.map((e, i) => (
                                 <div key={i} className="approval-row">
                                   <div className="approval-row-main">
-                                    <span className="approval-row-name">{e.employeeName}</span>
+                                    <span className="approval-row-name wrap">{e.employeeName}</span>
                                     <span className="approval-nums">
                                       <span className="badge badge-sm">{fmtHours(e.hours)}</span>
                                       <span className="badge badge-sm ok">{e.pay} ₴</span>
@@ -222,15 +223,15 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                       </span>
                     </button>
                     {expanded && (
-                      <div style={{ padding: "0 12px 12px" }}>
+                      <div className="design-card-detail">
                         <div className="approval-object">
-                          <div className="approval-sub">📍 Обʼєкти</div>
+                          <div className="approval-sub"><RoadIcon name="pin" legacy="📍" /> Обʼєкти</div>
                           {e.objects.length ? (
                             <div className="approval-rows">
                               {e.objects.map((o) => (
                                 <div key={o.objectId} className="approval-row">
                                   <div className="approval-row-main">
-                                    <span className="approval-row-name">{o.objectName}</span>
+                                    <span className="approval-row-name wrap">{o.objectName}</span>
                                     <span className="approval-nums">
                                       <span className="badge badge-sm">{fmtHours(o.hours)}</span>
                                       <span className="badge badge-sm ok">{data.moneyApproved ? `${o.pay} ₴` : "🔒 •••"}</span>
@@ -241,7 +242,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                               {e.roadAllowance > 0 && (
                                 <div className="approval-row">
                                   <div className="approval-row-main">
-                                    <span className="approval-row-name">💸 Доплата за виїзд</span>
+                                    <span className="approval-row-name wrap">💸 Доплата за виїзд</span>
                                     <span className="approval-nums">
                                       <span className="badge badge-sm ok">{data.moneyApproved ? `${e.roadAllowance} ₴` : "🔒 •••"}</span>
                                     </span>
@@ -276,13 +277,13 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                       <span className="badge ok">{data.moneyApproved ? `${f.totalFund} ₴` : "🔒 •••"}</span>
                     </button>
                     {expanded && (
-                      <div style={{ padding: "0 12px 12px" }}>
+                      <div className="design-card-detail">
                         <div className="approval-object">
                           <div className="approval-sub">Разом за період</div>
                           <div className="approval-rows">
                             <div className="approval-row">
                               <div className="approval-row-main">
-                                <span className="approval-row-name">📅 Днів</span>
+                                <span className="approval-row-name wrap">📅 Днів</span>
                                 <span className="approval-nums">
                                   <span className="badge badge-sm">{f.days}</span>
                                   {pending > 0 && <span className="badge badge-sm warn">{pending} без затвердження</span>}
@@ -291,7 +292,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                             </div>
                             <div className="approval-row">
                               <div className="approval-row-main">
-                                <span className="approval-row-name">🚗 Пробіг</span>
+                                <span className="approval-row-name wrap">🚗 Пробіг</span>
                                 <span className="approval-nums">
                                   <span className="badge badge-sm">{f.totalKm} км</span>
                                 </span>
@@ -299,7 +300,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                             </div>
                             <div className="approval-row">
                               <div className="approval-row-main">
-                                <span className="approval-row-name">📍 Обʼєктів · 👥 людей</span>
+                                <span className="approval-row-name wrap">📍 Обʼєктів · 👥 людей</span>
                                 <span className="approval-nums">
                                   <span className="badge badge-sm">{f.objectsCount}</span>
                                   <span className="badge badge-sm">{f.crewCount}</span>
@@ -313,7 +314,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                             {f.dayList.map((d) => (
                               <div key={d.date} className="approval-row">
                                 <div className="approval-row-main">
-                                  <span className="approval-row-name">
+                                  <span className="approval-row-name wrap">
                                     {d.approved ? "✅" : "⏳"} {d.date}
                                   </span>
                                   <span className="approval-nums">
@@ -351,14 +352,14 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                       <span className="badge">{c.totalKm} км</span>
                     </button>
                     {expanded && (
-                      <div style={{ padding: "0 12px 12px" }}>
+                      <div className="design-card-detail">
                         <div className="approval-object">
                           <div className="approval-sub">📅 По днях</div>
                           <div className="approval-rows">
                             {c.days.map((d, i) => (
                               <div key={i} className="approval-row">
                                 <div className="approval-row-main">
-                                  <span className="approval-row-name">{d.date}</span>
+                                  <span className="approval-row-name wrap">{d.date}</span>
                                   <span className="approval-nums">
                                     <span className="badge badge-sm">{d.km} км</span>
                                     <span className="badge badge-sm">клас {d.tripClass || "—"}</span>

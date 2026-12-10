@@ -9,6 +9,7 @@ const accounts = {
   north: { id: 900002, name: "Лісовий Андрій Петрович", role: "БРИГАДИР" },
   south: { id: 900003, name: "Садова Олена Іванівна", role: "БРИГАДИР" },
   west: { id: 900004, name: "Зелений Максим Олегович", role: "БРИГАДИР" },
+  "audit-admin": { id: 900006, name: "Тестовий Адміністратор Аудиту", role: "АДМІН" },
   admin2: { id: 900005, name: "Тестовий Адміністратор 2", role: "АДМІН" },
 } as const;
 
@@ -19,9 +20,11 @@ export async function requireTestLogin(req: Request, res: Response, next: NextFu
   const split = raw.indexOf(":");
   const name = split >= 0 ? raw.slice(0, split) : "";
   const password = split >= 0 ? raw.slice(split + 1) : "";
-  const account = Object.hasOwn(accounts, name) ? accounts[name as keyof typeof accounts] : undefined;
+  const auditLogin = name === "audit-admin" || name === "audit-north";
+  const account = name === "audit-north" ? accounts.north : Object.hasOwn(accounts, name) ? accounts[name as keyof typeof accounts] : undefined;
+  const expected = auditLogin ? process.env.TEST_AUDIT_PASSWORD : process.env.TEST_ACCESS_PASSWORD;
   const digest = (s: string) => createHash("sha256").update(s).digest();
-  if (!account || !timingSafeEqual(digest(password), digest(process.env.TEST_ACCESS_PASSWORD || ""))) {
+  if (!account || !expected || expected.length < 32 || !timingSafeEqual(digest(password), digest(expected))) {
     res.set("WWW-Authenticate", 'Basic realm="GreenHand Test", charset="UTF-8"');
     res.status(401).send("GreenHand test sign-in required"); return;
   }

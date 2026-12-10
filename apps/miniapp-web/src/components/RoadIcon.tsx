@@ -1,4 +1,8 @@
 const paths = {
+  chart: "M4 20V10h4v10M10 20V4h4v16M16 20v-6h4v6",
+  stop: "M5 5h14v14H5z",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2",
+  calendar: "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16",
   car: "M4 17v2m16-2v2M4 10l2-5h12l2 5M4 10h16l1 2v5H3v-5l1-2Zm2 4h2m8 0h2",
   works: "M3 5h18v14H3zM3 10h18M3 14h18M9 5v5m6 0v4m-6 0v5",
   repeat: "M20 4v5h-5M4 20v-5h5M20 9a8 8 0 0 0-14-3m-2 9a8 8 0 0 0 14 3",

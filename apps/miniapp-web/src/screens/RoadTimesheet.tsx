@@ -1899,7 +1899,7 @@ export function RoadTimesheet({
                   не пропускає. Зайва ж поїздка не просто зайва картка:
                   дубль обʼєкта подвоює людям години й фонд. */}
               {submittedTrips.length > 1 && (
-                <button className="chip" onClick={() => deleteTrip(trip)} style={{ color: "#d70015" }}>
+                <button className="chip danger-btn" onClick={() => deleteTrip(trip)}>
                   🗑 Видалити цю поїздку
                 </button>
               )}
@@ -3728,7 +3728,7 @@ export function RoadTimesheet({
     // plus an older return event is just history, not a call to action.
     const returned = !!dayStatus?.returned && pendingTrips.length > 0;
     return (
-      <div>
+      <div className="design-controls">
         <BackRow onBack={goBack} onHome={onBack} onReset={hasTripInProgress ? resetTrip : undefined} />
         {reportLoadNotice}
         <div className="header">
@@ -3858,7 +3858,7 @@ export function RoadTimesheet({
         {/* Те саме попередження, що й на решті кроків: з INDEX починається
             виправлення, і саме тут найлегше забути, що дата вже не сьогоднішня. */}
         {fixingReturnedDate && (
-          <div className="empty-state" style={{ textAlign: "left", color: "#d70015" }}>
+          <div className="empty-state danger-text" style={{ textAlign: "left" }}>
             ✏️ <b>Ви виправляєте день {fixingReturnedDate}</b>
             {dayStash?.tripStartedAt || dayStash?.carId || (dayStash?.plans?.length ?? 0) > 0
               ? " — сьогоднішній день відкладено і чекає, нічого з нього не втрачено."
@@ -3948,7 +3948,7 @@ export function RoadTimesheet({
               </span>
             </button>
             <button className="cell" onClick={resetTrip}>
-              <span className="cell-title" style={{ color: "#d70015" }}><RoadIcon name="trash" legacy="🗑" /> Скинути незавершене</span>
+              <span className="cell-title danger-text"><RoadIcon name="trash" legacy="🗑" /> Скинути незавершене</span>
               <span className="cell-sub">звільнить авто й людей ›</span>
             </button>
           </div>
@@ -4016,7 +4016,7 @@ export function RoadTimesheet({
     .map((x) => x.c);
 
   return (
-    <div>
+    <div className="design-controls">
       <BackRow
         onBack={goBack}
         onHub={step === "HUB" && !submittedTrips.length ? undefined : goHub}
@@ -4039,7 +4039,7 @@ export function RoadTimesheet({
       {/* Поки правиться чужа дата, це має бути видно з будь-якого кроку: інакше
           бригадир дописує сьогоднішній день у вчорашній, не помічаючи. */}
       {fixingReturnedDate && (
-        <div className="empty-state" style={{ textAlign: "left", color: "#d70015" }}>
+        <div className="empty-state danger-text" style={{ textAlign: "left" }}>
           ✏️ <b>Ви виправляєте день {fixingReturnedDate}</b>
           {dayStash?.tripStartedAt || dayStash?.carId || (dayStash?.plans?.length ?? 0) > 0
             ? " — сьогоднішній день відкладено і чекає, нічого з нього не втрачено."
@@ -4455,7 +4455,7 @@ export function RoadTimesheet({
             </div>
           )}
           {odoStart && lastOdometer[carId] !== undefined && Number(odoStart) < lastOdometer[carId] && (
-            <div className="hint" style={{ textAlign: "center", color: "var(--tg-destructive-text, #e53935)" }}>
+            <div className="hint danger-text" style={{ textAlign: "center" }}>
               ⚠️ Не може бути менше за попередній приїзд ({lastOdometer[carId]} км)
             </div>
           )}
@@ -6300,7 +6300,7 @@ export function RoadTimesheet({
                     )}
 
                     {dropEmptyHint && (
-                      <div className="empty-state" style={{ textAlign: "left", color: "#d70015" }}>
+                      <div className="empty-state danger-text" style={{ textAlign: "left" }}>
                         Нікого не обрано. Натисніть на прізвище у списку «Кого залишити тут» — навпроти має зʼявитись ✓.
                       </div>
                     )}
@@ -6510,7 +6510,7 @@ export function RoadTimesheet({
                       })}
                     </div>
                     {addPersonStartHint && (
-                      <div className="empty-state" style={{ textAlign: "left", color: "#d70015" }}>
+                      <div className="empty-state danger-text" style={{ textAlign: "left" }}>
                         Не обрано, з якого часу рахувати години. Натисніть «🕓 З бригадою» або «▶️ Зараз» угорі — це
                         різні гроші, тому за вас цього ніхто не вирішує.
                       </div>
@@ -6781,7 +6781,7 @@ export function RoadTimesheet({
                     <div className={`big-number ${errandOdoBuffer ? "" : "empty"}`}>{errandOdoBuffer || "0"}</div>
                     <NumericKeypad value={errandOdoBuffer} onChange={setErrandOdoBuffer} decimal={false} />
                     {errandOdoBuffer && Number(errandOdoBuffer) < openErrand.odoOut && (
-                      <div className="hint" style={{ padding: "0 16px 8px", color: "#d70015" }}>
+                      <div className="hint danger-text" style={{ padding: "0 16px 8px" }}>
                         ⚠️ Спідометр при поверненні не може бути меншим за {openErrand.odoOut}.
                       </div>
                     )}
@@ -7275,7 +7275,7 @@ export function RoadTimesheet({
               .filter((x) => x.best < MIN_PAID_HOURS);
             if (!unpaid.length) return null;
             return (
-              <div className="hint" style={{ padding: "0 16px 10px", color: "#d70015" }}>
+              <div className="hint danger-text" style={{ padding: "0 16px 10px" }}>
                 ⚠️ Менше {MIN_PAID_HOURS} год — за цей день нічого не нарахується:
                 <ul className="bullets">
                   {unpaid.map((x) => (
@@ -7373,7 +7373,7 @@ export function RoadTimesheet({
             </>
           )}
           {odoEnd && Number(odoEnd) < Number(odoStart) && (
-            <div className="hint" style={{ textAlign: "center", color: "var(--tg-destructive-text, #e53935)" }}>
+            <div className="hint danger-text" style={{ textAlign: "center" }}>
               ⚠️ Не може бути менше за старт ({odoStart} км)
             </div>
           )}
@@ -7440,7 +7440,7 @@ export function RoadTimesheet({
               date+car), and the first day's mileage is gone for good.
               This is the last screen before it becomes a fact. */}
           {date !== todayISO() && (
-            <div className="empty-state" style={{ textAlign: "left", color: "#d70015" }}>
+            <div className="empty-state danger-text" style={{ textAlign: "left" }}>
               ⚠️ <b>День буде записано як {date}</b> — це не сьогодні ({todayISO()}).
               <div style={{ marginTop: 8 }}>
                 <button
@@ -7468,7 +7468,7 @@ export function RoadTimesheet({
               it does the money goes to the company, and that must never happen
               quietly: this is the one screen where it is still fixable. */}
           {preview && preview.brigadierEmployeeIds.length === 0 && (
-            <div className="empty-state" style={{ textAlign: "left", color: "#d70015" }}>
+            <div className="empty-state danger-text" style={{ textAlign: "left" }}>
               ⚠️ <b>Не вдалось визначити, кому нарахувати 20% за ведення дня</b> — вони підуть фірмі. Причина: ваш ПІБ у аркуші
               КОРИСТУВАЧІ не збігається з жодним рядком у ПРАЦІВНИКИ. Покажіть це адміністратору — виправляється одним
               редагуванням аркуша.
@@ -7622,7 +7622,7 @@ export function RoadTimesheet({
                                   <span className="cell-sub">
                                     {fmtHours(hoursAtObject(p, id))}
                                     {hoursAtObject(p, id) < MIN_PAID_HOURS ? (
-                                      <span style={{ color: "#d70015" }}> · не оплачується</span>
+                                      <span className="danger-text"> · не оплачується</span>
                                     ) : (
                                       objectHours > 0 &&
                                       dayApproved &&
@@ -7667,7 +7667,7 @@ export function RoadTimesheet({
                           })}
                         </div>
                       ) : (
-                        <div className="hint" style={{ color: "#d70015" }}>
+                        <div className="hint danger-text">
                           Нікого — за цей обʼєкт гроші не розподіляться
                         </div>
                       )}
@@ -7712,7 +7712,7 @@ export function RoadTimesheet({
             );
             if (!unfilled.length) return null;
             return (
-              <div className="hint" style={{ padding: "0 16px 8px", color: "#d70015" }}>
+              <div className="hint danger-text" style={{ padding: "0 16px 8px" }}>
                 ⚠️ Не введено обсяг: {unfilled.join(", ")}. Заповніть перед відправкою.
               </div>
             );
@@ -7724,7 +7724,7 @@ export function RoadTimesheet({
             );
             if (!noWork.length) return null;
             return (
-              <div className="hint" style={{ padding: "0 16px 8px", color: "#d70015" }}>
+              <div className="hint danger-text" style={{ padding: "0 16px 8px" }}>
                 ⚠️ Не розпочато роботи на: {noWork.map((p) => p.objectName).join(", ")}. За ці обʼєкти гроші не розподіляться між людьми.
               </div>
             );
