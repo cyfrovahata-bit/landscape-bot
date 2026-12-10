@@ -21,7 +21,7 @@ type TgUpdate = {
 // Stable webhook secret derived from the bot token -- no extra env var to
 // configure, and only Telegram (told the secret via setWebhook) can produce
 // it. Telegram echoes it back on every delivery in this header.
-const webhookSecret = createHmac("sha256", "landscape-webhook").update(config.botToken).digest("hex");
+const webhookSecret = config.isTestEnvironment ? "" : createHmac("sha256", "landscape-webhook").update(config.botToken).digest("hex");
 
 async function tg(method: string, body: Record<string, unknown>): Promise<any> {
   const res = await fetch(`https://api.telegram.org/bot${config.botToken}/${method}`, {
