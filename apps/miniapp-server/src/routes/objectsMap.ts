@@ -4,7 +4,7 @@ import { pgTable, text, doublePrecision, bigint, timestamp } from "drizzle-orm/p
 import { asyncRouter } from "../asyncRouter.js";
 
 // Independent of the synced object dictionary: its address is also a group label.
-const locations = pgTable("object_locations", {
+export const locations = pgTable("object_locations", {
   objectId: text("object_id").primaryKey().references(() => schema.objects.id, { onDelete: "cascade" }),
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),

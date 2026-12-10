@@ -1,3 +1,4 @@
+import { WeatherPanel } from "../features/weather/WeatherPanel";
 import { CompactSelect } from "../components/CompactSelect";
 import { useEffect, useRef, useState } from "react";
 import { api, type TripPlan } from "../lib/api";
@@ -151,6 +152,7 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
           {plan.objects.map((object) => (
             <div key={object.objectId}>
               <strong>{object.objectName}</strong>
+              {plan.plannedDate && <WeatherPanel objectId={object.objectId} date={plan.plannedDate} time={plan.plannedTime}/>}
               {object.works.length > 0 && <ul>{object.works.map((work) => <li key={work.workId}>{work.workName}</li>)}</ul>}
             </div>
           ))}
