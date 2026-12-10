@@ -1,3 +1,4 @@
+import { iconText } from "../components/RoadIcon";
 import { useTelegramBackButton } from "../lib/telegram";
 import { BackRow } from "../components/BackRow";
 
@@ -6,13 +7,13 @@ export function ComingSoon({ title, onBack }: { title: string; onBack: () => voi
   // instead of stepping back to the menu, same as the in-app "‹ Назад" row.
   useTelegramBackButton(onBack);
   return (
-    <div>
+    <div className="design-controls">
       <BackRow onBack={onBack} />
       <div className="header">
-        <h1>{title}</h1>
+        <h1>{iconText(title)}</h1>
       </div>
       <div className="empty-state">
-        <div style={{ fontSize: 40, marginBottom: 8 }}>🚧</div>
+        <div style={{ fontSize: 40, marginBottom: 8 }}>{iconText("🚧")}</div>
         Цей розділ ще в розробці.
       </div>
     </div>

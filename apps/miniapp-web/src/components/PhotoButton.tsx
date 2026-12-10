@@ -1,3 +1,4 @@
+import { iconText } from "./RoadIcon";
 // The browser's own file input renders as "Choose File / No file chosen" --
 // the one control in the app that speaks English and ignores the surrounding
 // style. This wraps it: the input stays (it's what opens the camera) but is
@@ -15,7 +16,7 @@ export function PhotoButton({
 }) {
   return (
     <label className={`photo-btn ${disabled ? "disabled" : ""}`}>
-      {text}
+      {iconText(text)}
       <input
         type="file"
         accept="image/*"

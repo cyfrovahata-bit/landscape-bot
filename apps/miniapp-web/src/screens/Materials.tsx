@@ -1,3 +1,4 @@
+import { iconText } from "../components/RoadIcon";
 import { useEffect, useState } from "react";
 import { api, type Material, type WorkObject } from "../lib/api";
 import { useClearErrorOnSuccess } from "../lib/useClearErrorOnSuccess";
@@ -103,24 +104,24 @@ export function Materials({ onBack, onSaved }: { onBack: () => void; onSaved: ()
   const moveTypeInfo = MOVE_TYPES.find((mt) => mt.value === moveType);
 
   return (
-    <div>
+    <div className="design-controls">
       <BackRow onBack={goBack} onHome={onBack} />
       <div className="header">
-        <h1>🧱 Матеріали</h1>
+        <h1>{iconText("🧱")} Матеріали</h1>
         <div className="hint">{todayISO()}</div>
       </div>
 
-      {error && <div className="empty-state">⚠️ {error}</div>}
+      {error && <div className="empty-state">{iconText("⚠️")} {error}</div>}
 
       {stage === "type" && (
         <>
-          <div className="step-badge">📦 ТИП ОПЕРАЦІЇ</div>
+          <div className="step-badge">{iconText("📦")} ТИП ОПЕРАЦІЇ</div>
           <div className="section-title">Що робимо?</div>
           <div className="list">
             {MOVE_TYPES.map((mt) => (
               <button key={mt.value} className="cell" onClick={() => pickMoveType(mt.value)}>
                 <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span className="setup-icon accent-orange">{mt.icon}</span>
+                  <span className="setup-icon accent-orange">{iconText(mt.icon)}</span>
                   <span className="cell-title">{mt.label}</span>
                 </span>
                 <span className="cell-sub">›</span>
@@ -132,13 +133,13 @@ export function Materials({ onBack, onSaved }: { onBack: () => void; onSaved: ()
 
       {stage === "object" && (
         <>
-          <div className="step-badge">🏗 ОБ'ЄКТ</div>
+          <div className="step-badge">{iconText("🏗")} ОБ'ЄКТ</div>
           <div className="section-title">{moveTypeInfo?.label} — куди/звідки?</div>
           <div className="list">
             {objects.map((o) => (
               <button key={o.id} className="cell" onClick={() => pickObject(o)}>
                 <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span className="setup-icon accent-orange">🏗</span>
+                  <span className="setup-icon accent-orange">{iconText("🏗")}</span>
                   <span className="cell-title">{o.name}</span>
                 </span>
                 <span className="cell-sub">{o.address ?? "›"}</span>
@@ -150,12 +151,12 @@ export function Materials({ onBack, onSaved }: { onBack: () => void; onSaved: ()
 
       {stage === "materials" && (
         <>
-          <div className="step-badge">🧱 МАТЕРІАЛИ</div>
+          <div className="step-badge">{iconText("🧱")} МАТЕРІАЛИ</div>
           <div className="section-title row">
             <span>Матеріали — Обрано {items.length}</span>
             {items.length > 0 && (
               <button className="chip" onClick={() => setItems([])}>
-                🗑 Очистити вибір
+                {iconText("🗑")} Очистити вибір
               </button>
             )}
           </div>
@@ -179,7 +180,7 @@ export function Materials({ onBack, onSaved }: { onBack: () => void; onSaved: ()
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                     <span style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-                      <span className="setup-icon accent-orange">🧱</span>
+                      <span className="setup-icon accent-orange">{iconText("🧱")}</span>
                       <span className="cell-title">{m.name}</span>
                     </span>
                     {!item && <span className="cell-sub">{m.unit}</span>}
@@ -194,7 +195,7 @@ export function Materials({ onBack, onSaved }: { onBack: () => void; onSaved: ()
                       <input value={item.qty} onChange={(e) => setQty(m.id, Number(e.target.value) || 0)} />
                       <button onClick={() => setQty(m.id, item.qty + 1)}>+</button>
                       <span className="hint" style={{ marginLeft: 4 }}>{m.unit}</span>
-                      <button onClick={() => removeItem(m.id)}>🗑</button>
+                      <button aria-label="Видалити матеріал" onClick={() => removeItem(m.id)}>{iconText("🗑")}</button>
                     </div>
                   )}
                 </div>
@@ -214,29 +215,29 @@ export function Materials({ onBack, onSaved }: { onBack: () => void; onSaved: ()
 
       {stage === "review" && (
         <>
-          <div className="step-badge">✅ ПЕРЕВІРКА</div>
+          <div className="step-badge">{iconText("✅")} ПЕРЕВІРКА</div>
           <div className="section-title">Перевірка запису</div>
           <div className="list">
             <button className="cell" onClick={() => goTo("type")}>
               <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span className="setup-icon accent-orange">{moveTypeInfo?.icon}</span>
+                <span className="setup-icon accent-orange">{iconText(moveTypeInfo?.icon)}</span>
                 <span className="cell-title">{moveTypeInfo?.label}</span>
               </span>
-              <span className="cell-sub">✏️</span>
+              <span className="cell-sub">{iconText("✏️")}</span>
             </button>
             <button className="cell" onClick={() => goTo("object")}>
               <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span className="setup-icon accent-orange">🏗</span>
+                <span className="setup-icon accent-orange">{iconText("🏗")}</span>
                 <span className="cell-title">{objectName}</span>
               </span>
-              <span className="cell-sub">✏️</span>
+              <span className="cell-sub">{iconText("✏️")}</span>
             </button>
           </div>
 
           <div className="section-title row">
             <span>Матеріали ({items.length})</span>
             <button className="chip" onClick={() => goTo("materials")}>
-              ✏️ Змінити
+              {iconText("✏️")} Змінити
             </button>
           </div>
           <div className="list">

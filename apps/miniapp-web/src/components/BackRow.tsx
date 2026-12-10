@@ -1,3 +1,4 @@
+import { RoadIcon } from "./RoadIcon";
 export function BackRow({
   onBack,
   onHub,
@@ -24,20 +25,20 @@ export function BackRow({
       <button className="back-btn" onClick={onBack}>
         {label}
       </button>
-      <span style={{ display: "flex", gap: 12 }}>
+      <span className="back-row-actions">
         {onHub && (
           <button className="back-btn" onClick={onHub}>
-            🚗 До табеля
+            <RoadIcon name="car" legacy="🚗" /> До табеля
           </button>
         )}
         {onHome && (
           <button className="back-btn" onClick={onHome}>
-            🏠 Меню
+            <RoadIcon name="home" legacy="🏠" /> Меню
           </button>
         )}
         {onReset && (
           <button className="back-btn danger-btn" onClick={onReset} title="Скинути поточну поїздку" aria-label="Скинути поточну поїздку">
-            🗑
+            <RoadIcon name="trash" legacy="🗑" />
           </button>
         )}
       </span>

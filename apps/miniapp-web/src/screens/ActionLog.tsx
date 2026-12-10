@@ -1,3 +1,4 @@
+import { iconText } from "../components/RoadIcon";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { todayISO } from "../lib/date";
@@ -64,14 +65,14 @@ export function ActionLog({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <div>
+    <div className="design-controls">
       <div className="back-row">
         <button className="back-btn" onClick={onBack}>‹ Назад</button>
         <button className="back-btn" onClick={load}>↻ Оновити</button>
       </div>
 
       <div className="header">
-        <h2>🧾 Журнал дій</h2>
+        <h2>{iconText("🧾")} Журнал дій</h2>
         <div className="hint">Хто що натискав. Тимчасово, на час обкатки.</div>
       </div>
 
@@ -102,7 +103,7 @@ export function ActionLog({ onBack }: { onBack: () => void }) {
           <div key={r.id} className="cell" style={{ cursor: "default", alignItems: "flex-start" }}>
             <span className="cell-title" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <span>
-                {KIND_ICON[r.kind] ?? "•"} {r.label || r.kind}
+                {iconText(KIND_ICON[r.kind] ?? "•")} {r.label || r.kind}
               </span>
               <span className="cell-sub">
                 {shortName(r.pib) || r.tgId}

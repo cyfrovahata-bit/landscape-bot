@@ -306,6 +306,11 @@ body {
   flex-wrap: wrap;
 }
 
+.back-row-actions { display: flex; gap: 12px; }
+.danger-text { color: #d70015; }
+.field-flush { margin: 0; }
+.design-card-detail { padding: 0 12px 12px; }
+
 .back-btn {
   border: none;
   background: none;
