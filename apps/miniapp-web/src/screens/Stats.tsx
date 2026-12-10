@@ -105,7 +105,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
         </div>
       </div>
 
-      <div className="unit-tabs" style={{ margin: "8px 0" }}>
+      <div className="unit-tabs stats-tabs" style={{ margin: "8px 0" }}>
         <button className={`unit-tab ${tab === "objects" ? "selected" : ""}`} onClick={() => selectTab("objects")}>
           <RoadIcon name="pin" legacy="📍" /> Обʼєкти
         </button>
@@ -242,7 +242,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                               {e.roadAllowance > 0 && (
                                 <div className="approval-row">
                                   <div className="approval-row-main">
-                                    <span className="approval-row-name wrap">💸 Доплата за виїзд</span>
+                                    <span className="approval-row-name wrap"><RoadIcon name="money" legacy="💸" /> Доплата за виїзд</span>
                                     <span className="approval-nums">
                                       <span className="badge badge-sm ok">{data.moneyApproved ? `${e.roadAllowance} ₴` : "🔒 •••"}</span>
                                     </span>
@@ -283,7 +283,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                           <div className="approval-rows">
                             <div className="approval-row">
                               <div className="approval-row-main">
-                                <span className="approval-row-name wrap">📅 Днів</span>
+                                <span className="approval-row-name wrap"><RoadIcon name="calendar" legacy="📅" /> Днів</span>
                                 <span className="approval-nums">
                                   <span className="badge badge-sm">{f.days}</span>
                                   {pending > 0 && <span className="badge badge-sm warn">{pending} без затвердження</span>}
@@ -292,7 +292,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                             </div>
                             <div className="approval-row">
                               <div className="approval-row-main">
-                                <span className="approval-row-name wrap">🚗 Пробіг</span>
+                                <span className="approval-row-name wrap"><RoadIcon name="car" legacy="🚗" /> Пробіг</span>
                                 <span className="approval-nums">
                                   <span className="badge badge-sm">{f.totalKm} км</span>
                                 </span>
@@ -300,7 +300,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                             </div>
                             <div className="approval-row">
                               <div className="approval-row-main">
-                                <span className="approval-row-name wrap">📍 Обʼєктів · 👥 людей</span>
+                                <span className="approval-row-name wrap"><RoadIcon name="pin" legacy="📍" /> Обʼєктів · <RoadIcon name="person" legacy="👥" /> людей</span>
                                 <span className="approval-nums">
                                   <span className="badge badge-sm">{f.objectsCount}</span>
                                   <span className="badge badge-sm">{f.crewCount}</span>
@@ -309,22 +309,22 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                             </div>
                           </div>
 
-                          <div className="approval-sub">📅 По днях</div>
+                          <div className="approval-sub"><RoadIcon name="calendar" legacy="📅" /> По днях</div>
                           <div className="approval-rows">
                             {f.dayList.map((d) => (
                               <div key={d.date} className="approval-row">
                                 <div className="approval-row-main">
                                   <span className="approval-row-name wrap">
-                                    {d.approved ? "✅" : "⏳"} {d.date}
+                                    {d.approved ? <RoadIcon name="check" legacy="✅" /> : <RoadIcon name="clock" legacy="⏳" />} {d.date}
                                   </span>
                                   <span className="approval-nums">
                                     <span className="badge badge-sm">{d.km} км</span>
-                                    <span className="badge badge-sm">👥 {d.crewCount}</span>
+                                    <span className="badge badge-sm"><RoadIcon name="person" legacy="👥" /> {d.crewCount}</span>
                                     <span className="badge badge-sm ok">{data.moneyApproved ? `${d.fund} ₴` : "🔒 •••"}</span>
                                   </span>
                                 </div>
                                 <div className="hint" style={{ marginTop: 2 }}>
-                                  📍 {d.objectNames.join(", ") || "—"}{d.paymentMode ? ` · ${d.paymentMode}` : ""}
+                                  <RoadIcon name="pin" legacy="📍" /> {d.objectNames.join(", ") || "—"}{d.paymentMode ? ` · ${d.paymentMode}` : ""}
                                 </div>
                               </div>
                             ))}
@@ -354,7 +354,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                     {expanded && (
                       <div className="design-card-detail">
                         <div className="approval-object">
-                          <div className="approval-sub">📅 По днях</div>
+                          <div className="approval-sub"><RoadIcon name="calendar" legacy="📅" /> По днях</div>
                           <div className="approval-rows">
                             {c.days.map((d, i) => (
                               <div key={i} className="approval-row">
@@ -366,9 +366,9 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                                   </span>
                                 </div>
                                 <div className="hint" style={{ marginTop: 2 }}>
-                                  👥 {d.riderNames.join(", ") || "—"}
+                                  <RoadIcon name="person" legacy="👥" /> {d.riderNames.join(", ") || "—"}
                                 </div>
-                                <div className="hint">📍 {d.objectNames.join(", ") || "—"}</div>
+                                <div className="hint"><RoadIcon name="pin" legacy="📍" /> {d.objectNames.join(", ") || "—"}</div>
                               </div>
                             ))}
                           </div>

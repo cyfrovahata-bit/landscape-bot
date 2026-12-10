@@ -303,3 +303,5 @@
 [data-design="new"] .design-controls .big-number { font-variant-numeric: tabular-nums; font-weight: 600; }
 [data-design="new"] .design-controls .approval-nums { flex-wrap: wrap; justify-content: flex-end; max-width: 58%; }
 [data-design="new"] .design-controls .approval-object { border: 1px solid var(--design-line); border-radius: var(--design-action-radius); }
+
+[data-design="new"] .stats-tabs .unit-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }

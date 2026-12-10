@@ -1,4 +1,6 @@
 const paths = {
+  money: "M3 6h18v12H3zM7 6v3H3m14-3v3h4M7 18v-3H3m14 3v-3h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
+  check: "m5 12 4 4L19 6",
   chart: "M4 20V10h4v10M10 20V4h4v16M16 20v-6h4v6",
   stop: "M5 5h14v14H5z",
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2",
