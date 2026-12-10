@@ -1,3 +1,4 @@
+import { iconText } from "../components/RoadIcon";
 import { useEffect, useState } from "react";
 import { api, type Employee, type LogisticDirection } from "../lib/api";
 import { useClearErrorOnSuccess } from "../lib/useClearErrorOnSuccess";
@@ -183,15 +184,15 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
     <div className="design-controls">
       <BackRow onBack={goBack} onHome={onBack} />
       <div className="header">
-        <h1>🚚 Логістика</h1>
+        <h1>{iconText("🚚")} Логістика</h1>
         <div className="hint">{todayISO()}</div>
       </div>
 
-      {error && <div className="empty-state">⚠️ {error}</div>}
+      {error && <div className="empty-state">{iconText("⚠️")} {error}</div>}
 
       {stage === "dest" && (
         <>
-          <div className="step-badge">🚚 НАПРЯМОК</div>
+          <div className="step-badge">{iconText("🚚")} НАПРЯМОК</div>
           <div className="section-title">Куди відправляємо</div>
           <div className="list">
             {directions
@@ -199,7 +200,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
               .map((d) => (
                 <button key={d.id} className="cell" onClick={() => pickDirection(d)}>
                   <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <span className="setup-icon accent-blue">🚚</span>
+                    <span className="setup-icon accent-blue">{iconText("🚚")}</span>
                     <span className="cell-title">{d.name}</span>
                   </span>
                   <span className="cell-sub">{d.tariff} грн</span>
@@ -220,7 +221,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
 
       {stage === "qty" && (
         <>
-          <div className="step-badge">🔢 КІЛЬКІСТЬ</div>
+          <div className="step-badge">{iconText("🔢")} КІЛЬКІСТЬ</div>
           <div className="section-title row">
             <span>{directionById.get(draftDirectionId)?.name}</span>
             <span className="badge">{directionById.get(draftDirectionId)?.tariff} грн/од.</span>
@@ -243,12 +244,12 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
 
       {stage === "people" && (
         <>
-          <div className="step-badge">👥 ЛЮДИ</div>
+          <div className="step-badge">{iconText("👥")} ЛЮДИ</div>
           <div className="section-title row">
             <span>Працівники — Обрано {draftEmployeeIds.length}</span>
             {draftEmployeeIds.length > 0 && (
               <button className="chip" onClick={() => setDraftEmployeeIds([])}>
-                🗑 Очистити вибір
+                {iconText("🗑")} Очистити вибір
               </button>
             )}
           </div>
@@ -306,7 +307,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
                               <span className={`checkbox ${checked ? "checked" : ""}`}>{checked ? "✓" : ""}</span>
                               {shortName(emp.name)}
                             </span>
-                            {locked ? <span className="badge warn">🔒 зайнятий</span> : <span className={roleTagClass(employeeRole(emp))}>{employeeRole(emp)}</span>}
+                            {locked ? <span className="badge warn">{iconText("🔒")} зайнятий</span> : <span className={roleTagClass(employeeRole(emp))}>{employeeRole(emp)}</span>}
                           </button>
                         );
                       })}
@@ -322,7 +323,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
 
       {stage === "review" && (
         <>
-          <div className="step-badge">✅ ПЕРЕВІРКА</div>
+          <div className="step-badge">{iconText("✅")} ПЕРЕВІРКА</div>
           <div className="section-title">Записи ({items.length})</div>
           <div className="list">
             {items.map((it, idx) => {
@@ -338,7 +339,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
                   <div style={{ display: "flex", flexWrap: "wrap", rowGap: 4, justifyContent: "space-between" }}>
                     <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       <span className="setup-icon accent-blue" style={{ width: 32, height: 32, fontSize: 15 }}>
-                        🚚
+                        {iconText("🚚")}
                       </span>
                       <span className="cell-title">
                         {dir?.name ?? it.logisticId} × {it.qty}
@@ -371,7 +372,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
                           editItem(idx, "dest");
                         }}
                       >
-                        ✏️ Напрямок
+                        {iconText("✏️")} Напрямок
                       </button>
                       <button
                         className="chip"
@@ -380,7 +381,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
                           editItem(idx, "qty");
                         }}
                       >
-                        🔢 Кількість
+                        {iconText("🔢")} Кількість
                       </button>
                       <button
                         className="chip"
@@ -389,7 +390,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
                           editItem(idx, "people");
                         }}
                       >
-                        👥 Люди
+                        {iconText("👥")} Люди
                       </button>
                       <button
                         className="chip danger-btn"
@@ -398,7 +399,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
                           deleteItem(idx);
                         }}
                       >
-                        🗑 Видалити
+                        {iconText("🗑")} Видалити
                       </button>
                     </div>
                   )}
@@ -429,7 +430,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
 
           <div style={{ padding: "8px 16px" }}>
             <button className="bulk-select-btn" onClick={startNewItem}>
-              ➕ Додати ще
+              {iconText("➕")} Додати ще
             </button>
           </div>
 

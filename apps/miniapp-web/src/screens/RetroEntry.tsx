@@ -1,3 +1,4 @@
+import { iconText } from "../components/RoadIcon";
 import { useEffect, useMemo, useState } from "react";
 import { api, type Car, type Employee, type Work, type WorkObject, type SalaryPack } from "../lib/api";
 import { todayISO } from "../lib/date";
@@ -408,30 +409,30 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
     <div className="design-controls">
       <BackRow onBack={goBack} />
       <div className="header">
-        <h1>🗓 Заднім числом</h1>
+        <h1>{iconText("🗓")} Заднім числом</h1>
         <div className="hint">Внесення дня, який уже відпрацювали</div>
       </div>
 
-      {error && <div className="empty-state">⚠️ {error}</div>}
+      {error && <div className="empty-state">{iconText("⚠️")} {error}</div>}
 
       {stage === "form" && (
         <>
-          <div className="step-badge">1 · 📅 ДЕНЬ І АВТО</div>
+          <div className="step-badge">1 · {iconText("📅")} ДЕНЬ І АВТО</div>
           <div className="field">
             <label>Дата, яку вносимо</label>
             <input type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
-          {dateInFuture && <div className="empty-state">⚠️ Дата в майбутньому — оберіть сьогодні або раніше.</div>}
+          {dateInFuture && <div className="empty-state">{iconText("⚠️")} Дата в майбутньому — оберіть сьогодні або раніше.</div>}
           {dayApproved && (
-            <div className="empty-state">🔒 Цей день уже затверджено — редагування недоступне без запиту на редагування.</div>
+            <div className="empty-state">{iconText("🔒")} Цей день уже затверджено — редагування недоступне без запиту на редагування.</div>
           )}
           {daySubmitted && !dayApproved && (
             <div className="hint" style={{ padding: "0 16px 8px" }}>
-              ℹ️ На цю дату вже є зданий звіт — те, що внесете тут, додасться до нього окремою поїздкою.
+              {iconText("ℹ️")} На цю дату вже є зданий звіт — те, що внесете тут, додасться до нього окремою поїздкою.
             </div>
           )}
 
-          <div className="section-title">🚙 Яким авто їздили</div>
+          <div className="section-title">{iconText("🚙")} Яким авто їздили</div>
           <div className="list">
             {cars.map((c) => (
               <button
@@ -443,7 +444,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                 }}
               >
                 <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span className="setup-icon accent-blue">🚙</span>
+                  <span className="setup-icon accent-blue">{iconText("🚙")}</span>
                   <span className="cell-title">{c.name}</span>
                 </span>
                 <span className="cell-sub">{c.plate ?? ""}</span>
@@ -463,15 +464,15 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
           </div>
           {km !== null && (
             <div className="hint" style={{ padding: "0 16px 8px" }}>
-              {km < 0 ? "⚠️ Фініш менший за старт" : `Проїхано: ${Math.round(km * 100) / 100} км`}
+              {iconText(km < 0 ? "⚠️ Фініш менший за старт" : `Проїхано: ${Math.round(km * 100) / 100} км`)}
             </div>
           )}
 
-          <div className="step-badge">2 · 📍 ОБʼЄКТИ</div>
+          <div className="step-badge">2 · {iconText("📍")} ОБʼЄКТИ</div>
           <div className="section-title row">
             <span>Куди їздили — обрано {plans.length}</span>
             <button className="chip" onClick={() => setShowObjectPicker((v) => !v)}>
-              {showObjectPicker ? "▾ Згорнути" : "➕ Додати обʼєкт"}
+              {iconText(showObjectPicker ? "▾ Згорнути" : "➕ Додати обʼєкт")}
             </button>
           </div>
           {!plans.length && !showObjectPicker && (
@@ -491,7 +492,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                       <button key={o.id} className={`cell ${checked ? "selected" : ""}`} onClick={() => toggleObject(o)}>
                         <span className="cell-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
                           <span className={`checkbox ${checked ? "checked" : ""}`}>{checked ? "✓" : ""}</span>
-                          📍 {o.name}
+                          {iconText("📍")} {o.name}
                         </span>
                         <span className="cell-sub">{o.address ?? ""}</span>
                       </button>
@@ -511,7 +512,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                 </div>
 
                 <div className="section-title row">
-                  <span>👥 Хто тут працював — {p.employeeIds.length}</span>
+                  <span>{iconText("👥")} Хто тут працював — {p.employeeIds.length}</span>
                   <button
                     className="chip"
                     onClick={() => {
@@ -520,7 +521,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                       setPeoplePickerObjectId(peopleOpen ? null : p.objectId);
                     }}
                   >
-                    {peopleOpen ? "▾ Готово" : "➕ Обрати людей"}
+                    {iconText(peopleOpen ? "▾ Готово" : "➕ Обрати людей")}
                   </button>
                 </div>
 
@@ -605,7 +606,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                 )}
 
                 <div className="section-title row">
-                  <span>🧱 Що робили — {p.works.length}</span>
+                  <span>{iconText("🧱")} Що робили — {p.works.length}</span>
                   <button
                     className="chip"
                     onClick={() => {
@@ -614,7 +615,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                       setWorksPickerObjectId(worksOpen ? null : p.objectId);
                     }}
                   >
-                    {worksOpen ? "▾ Готово" : "➕ Обрати роботи"}
+                    {iconText(worksOpen ? "▾ Готово" : "➕ Обрати роботи")}
                   </button>
                 </div>
 
@@ -693,7 +694,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                             </div>
                             <div style={{ marginTop: 6 }}>
                               <button className={`chip ${assigned.length ? "selected" : ""}`} onClick={() => setAssigningWorkKey(picking ? null : key)}>
-                                {assigned.length ? `👤 ${assigned.map(employeeName).join(", ")}` : "👥 вся бригада"}
+                                {iconText(assigned.length ? `👤 ${assigned.map(employeeName).join(", ")}` : "👥 вся бригада")}
                               </button>
                             </div>
                             {picking && (
@@ -727,7 +728,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
 
                 <div style={{ padding: "0 16px 12px", textAlign: "center" }}>
                   <button className="back-btn danger-btn" onClick={() => removeObject(p.objectId)}>
-                    🗑 Прибрати «{p.objectName}»
+                    {iconText("🗑")} Прибрати «{p.objectName}»
                   </button>
                 </div>
               </div>
@@ -740,12 +741,12 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
 
       {stage === "review" && (
         <>
-          <div className="step-badge">3 · ✅ ПЕРЕВІРКА</div>
+          <div className="step-badge">3 · {iconText("✅")} ПЕРЕВІРКА</div>
 
           {plans.map((p) => (
             <div key={p.objectId}>
               <div className="section-title row">
-                <span>📍 {p.objectName}</span>
+                <span>{iconText("📍")} {p.objectName}</span>
                 <span className="badge">{Math.round(objectHours(p) * 100) / 100} год</span>
               </div>
               <div className="list">
@@ -764,13 +765,13 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                 })}
                 {p.works.map((w) => (
                   <div key={w.workId} className="cell" style={{ cursor: "default" }}>
-                    <span className="cell-title">🧱 {w.workName}</span>
+                    <span className="cell-title">{iconText("🧱")} {w.workName}</span>
                     <span className={`badge ${w.volume ? "ok" : "warn"}`}>{w.volume ? `${w.volume} ${w.unit || "од."}` : "без обсягу"}</span>
                   </div>
                 ))}
                 {!p.works.length && (
                   <div className="cell" style={{ cursor: "default" }}>
-                    <span className="cell-title">🧱 Роботи</span>
+                    <span className="cell-title">{iconText("🧱")} Роботи</span>
                     <span className="badge warn">не додані</span>
                   </div>
                 )}
@@ -808,8 +809,8 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                   <span className="cell-sub">{preview.tripClass}</span>
                 </div>
                 <div className="cell" style={{ cursor: "default" }}>
-                  <span className="cell-title">💸 Нарахування</span>
-                  <span className="cell-sub">🔒 ••• після затвердження</span>
+                  <span className="cell-title">{iconText("💸")} Нарахування</span>
+                  <span className="cell-sub">{iconText("🔒")} ••• після затвердження</span>
                 </div>
               </>
             )}
@@ -821,12 +822,12 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
           </div>
           {peopleWithoutHours.length > 0 && (
             <div className="hint" style={{ padding: "0 16px 8px" }}>
-              ⚠️ Без годин: {peopleWithoutHours.map(employeeName).join(", ")} — вони отримають лише доплату за виїзд.
+              {iconText("⚠️")} Без годин: {peopleWithoutHours.map(employeeName).join(", ")} — вони отримають лише доплату за виїзд.
             </div>
           )}
           {emptyVolumeCount > 0 && (
             <div className="hint" style={{ padding: "0 16px 8px" }}>
-              ⚠️ Без обсягу: {nWorks(emptyVolumeCount)} — за них не нарахується оплата. Поверніться назад, щоб заповнити.
+              {iconText("⚠️")} Без обсягу: {nWorks(emptyVolumeCount)} — за них не нарахується оплата. Поверніться назад, щоб заповнити.
             </div>
           )}
 

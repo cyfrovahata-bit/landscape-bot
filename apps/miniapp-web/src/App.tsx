@@ -1,3 +1,4 @@
+import { iconText } from "./components/RoadIcon";
 import { TripCalendar } from "./screens/TripCalendar";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { AdminMenu } from "./components/AdminMenu";
@@ -156,7 +157,7 @@ export default function App() {
       {authError && authPanel}
       {/* Hide, never unmount an editor with an unsaved in-memory snapshot. */}
       <div style={authError ? {display:'none'} : undefined}>
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div className="toast">{iconText(toast)}</div>}
 
       {screen === "menu" && <Menu userName={user?.first_name} isAdmin={me?.role === "ADMIN"} onNavigate={(next) => { setCalendarPlanDate(null); setScreen(next); }} />}
       {screen === "calendar" && <TripCalendar initialDate={calendarPlanDate} onBack={() => {

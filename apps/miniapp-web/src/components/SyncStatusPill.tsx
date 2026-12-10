@@ -1,3 +1,4 @@
+import { iconText } from "./RoadIcon";
 import { useEffect, useState } from "react";
 import { subscribeSyncStatus, type SyncStatus } from "../lib/api";
 
@@ -11,6 +12,6 @@ export function SyncStatusPill() {
   if (status === "idle") return null;
 
   return (
-    <div className={`sync-pill ${status}`}>{status === "syncing" ? "🟡 Синхронізація…" : "🔴 Немає звʼязку, повторюю…"}</div>
+    <div className={`sync-pill ${status}`}>{iconText(status === "syncing" ? "🟡 Синхронізація…" : "🔴 Немає звʼязку, повторюю…")}</div>
   );
 }

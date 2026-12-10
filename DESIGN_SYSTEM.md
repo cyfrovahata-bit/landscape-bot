@@ -20,3 +20,6 @@ Calm, refined, nature-inspired operational UI: forest-green actions, warm off-wh
 - WCAG 2.2: minimum contrast normal text 4.5:1, large 3:1; https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
 
 These are design targets, not a claim of comprehensive accessibility conformance. Review actual rendered screens and interaction states before release. Never change behavior or permissions as part of a visual change.
+
+## Icons and avatars
+Use the shared RoadIcon outline collection and iconText for legacy UI labels; stroke 1.75, currentColor and 1.15em sizing. New theme shows SVGs, classic keeps original pictographs. Semantic accent colors distinguish warning and danger; initials use subdued sage variants. Do not convert user content, stored reports, or Telegram messages.

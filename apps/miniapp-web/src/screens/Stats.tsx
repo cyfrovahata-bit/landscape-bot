@@ -1,3 +1,4 @@
+import { iconText } from "../components/RoadIcon";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useClearErrorOnSuccess } from "../lib/useClearErrorOnSuccess";
@@ -123,11 +124,11 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
       </div>
 
       {loading && <div className="empty-state">Завантаження…</div>}
-      {error && <div className="empty-state">⚠️ {error}</div>}
+      {error && <div className="empty-state">{iconText("⚠️")} {error}</div>}
 
       {data && !data.moneyApproved && (
         <div className="hint" style={{ padding: "0 16px 8px" }}>
-          🔒 {data.pendingDates.length > 1 ? `Дні ${data.pendingDates.join(", ")} ще` : `День ${data.pendingDates[0]} ще`} не затверджено
+          {iconText("🔒")} {data.pendingDates.length > 1 ? `Дні ${data.pendingDates.join(", ")} ще` : `День ${data.pendingDates[0]} ще`} не затверджено
           адміністратором — суми приховано.
         </div>
       )}
@@ -149,7 +150,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                       <span className="cell-title">
                         {expanded ? "▾" : "▸"} {o.objectName}
                       </span>
-                      <span className="badge ok">{data.moneyApproved ? `${o.totalFund} ₴` : "🔒 •••"}</span>
+                      <span className="badge ok">{iconText(data.moneyApproved ? `${o.totalFund} ₴` : "🔒 •••")}</span>
                     </button>
                     {expanded && (
                       <div className="design-card-detail">
@@ -167,7 +168,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                                   </div>
                                   {!!w.employeeNames.length && (
                                     <div className="hint" style={{ marginTop: 2 }}>
-                                      👤 окремо: {w.employeeNames.join(", ")}
+                                      {iconText("👤")} окремо: {w.employeeNames.join(", ")}
                                     </div>
                                   )}
                                 </div>
@@ -179,7 +180,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
 
                           <div className="approval-sub"><RoadIcon name="person" legacy="👥" /> Люди та нарахування</div>
                           {!data.moneyApproved ? (
-                            <div className="hint">🔒 Буде видно після затвердження адміністратором</div>
+                            <div className="hint">{iconText("🔒")} Буде видно після затвердження адміністратором</div>
                           ) : o.employees.length ? (
                             <div className="approval-rows">
                               {o.employees.map((e, i) => (
@@ -219,7 +220,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                       </span>
                       <span className="approval-nums">
                         <span className="badge badge-sm">{e.totalHours} год</span>
-                        <span className="badge badge-sm ok">{data.moneyApproved ? `${e.totalPay} ₴` : "🔒 •••"}</span>
+                        <span className="badge badge-sm ok">{iconText(data.moneyApproved ? `${e.totalPay} ₴` : "🔒 •••")}</span>
                       </span>
                     </button>
                     {expanded && (
@@ -234,7 +235,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                                     <span className="approval-row-name wrap">{o.objectName}</span>
                                     <span className="approval-nums">
                                       <span className="badge badge-sm">{fmtHours(o.hours)}</span>
-                                      <span className="badge badge-sm ok">{data.moneyApproved ? `${o.pay} ₴` : "🔒 •••"}</span>
+                                      <span className="badge badge-sm ok">{iconText(data.moneyApproved ? `${o.pay} ₴` : "🔒 •••")}</span>
                                     </span>
                                   </div>
                                 </div>
@@ -244,7 +245,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                                   <div className="approval-row-main">
                                     <span className="approval-row-name wrap"><RoadIcon name="money" legacy="💸" /> Доплата за виїзд</span>
                                     <span className="approval-nums">
-                                      <span className="badge badge-sm ok">{data.moneyApproved ? `${e.roadAllowance} ₴` : "🔒 •••"}</span>
+                                      <span className="badge badge-sm ok">{iconText(data.moneyApproved ? `${e.roadAllowance} ₴` : "🔒 •••")}</span>
                                     </span>
                                   </div>
                                 </div>
@@ -274,7 +275,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                       <span className="cell-title">
                         {expanded ? "▾" : "▸"} {f.foremanName}
                       </span>
-                      <span className="badge ok">{data.moneyApproved ? `${f.totalFund} ₴` : "🔒 •••"}</span>
+                      <span className="badge ok">{iconText(data.moneyApproved ? `${f.totalFund} ₴` : "🔒 •••")}</span>
                     </button>
                     {expanded && (
                       <div className="design-card-detail">
@@ -320,7 +321,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                                   <span className="approval-nums">
                                     <span className="badge badge-sm">{d.km} км</span>
                                     <span className="badge badge-sm"><RoadIcon name="person" legacy="👥" /> {d.crewCount}</span>
-                                    <span className="badge badge-sm ok">{data.moneyApproved ? `${d.fund} ₴` : "🔒 •••"}</span>
+                                    <span className="badge badge-sm ok">{iconText(data.moneyApproved ? `${d.fund} ₴` : "🔒 •••")}</span>
                                   </span>
                                 </div>
                                 <div className="hint" style={{ marginTop: 2 }}>

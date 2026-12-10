@@ -1,3 +1,4 @@
+import { iconText } from "./RoadIcon";
 import {useState} from 'react';
 import {api} from '../lib/api';
 import {confirmDialog} from '../lib/telegram';
@@ -17,7 +18,7 @@ export function DraftDatabase(){
   function download(){const url=URL.createObjectURL(new Blob([JSON.stringify(detail,null,2)],{type:'application/json'}));
     const a=document.createElement('a');a.href=url;a.download='greenhand-record-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   return <section>
-    <button className="bulk-select-btn" onClick={()=>load(0)}>🗄 База поїздок: записи та історія</button>
+    <button className="bulk-select-btn" onClick={()=>load(0)}>{iconText("🗄")} База поїздок: записи та історія</button>
     {error&&<p>{error}</p>}
     {opened&&<>
       <p className="hint">Перегляд і вивантаження окремих записів. Робочі дані та нарахування тут не змінюються.</p>

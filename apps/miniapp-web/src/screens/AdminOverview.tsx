@@ -1,3 +1,4 @@
+import { iconText } from "../components/RoadIcon";
 import { DraftDatabase } from "../components/DraftDatabase";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
@@ -181,12 +182,12 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
     <div className="design-controls">
       <BackRow onBack={onBack} onHome={onBack} />
       <div className="header">
-        <h1>🚚 Поточні поїздки</h1>
+        <h1>{iconText("🚚")} Поточні поїздки</h1>
         <div className="hint">Що зараз роблять бригади</div>
       </div>
 
       <DraftDatabase />
-      {error && <div className="empty-state">⚠️ {error}</div>}
+      {error && <div className="empty-state">{iconText("⚠️")} {error}</div>}
 
       <div className="list">
         <div className="cell" style={{ cursor: "default" }}>
@@ -210,8 +211,8 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
               {data.active.map((t) => (
                 <div key={t.carId} className="cell" style={{ cursor: "default", display: "block" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                    <span className="cell-title">🚙 {t.carName}</span>
-                    <span className="cell-sub">👤 {shortName(t.foremanName)}</span>
+                    <span className="cell-title">{iconText("🚙")} {t.carName}</span>
+                    <span className="cell-sub">{iconText("👤")} {shortName(t.foremanName)}</span>
                   </div>
 
                   {/* Весь день згори вниз.
@@ -225,7 +226,7 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
                       .map((point, i) => (
                         <div key={`${point.at}-${i}`} className="trip-point">
                           <span className="trip-time">{clock(point.at)}</span>
-                          <span className="trip-label">{point.label}</span>
+                          <span className="trip-label">{iconText(point.label)}</span>
                         </div>
                       ))}
                   </div>
@@ -257,7 +258,7 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
             pendingDrafts.map((d) => (
               <div key={d.id??d.foremanTgId} className="list" style={{ marginTop: 8 }}>
                 <div className="cell" style={{ cursor: "default" }}>
-                  <span className="cell-title">👤 {shortName(d.foremanName)}</span>
+                  <span className="cell-title">{iconText("👤")} {shortName(d.foremanName)}</span>
                   <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
                     {/* Дата чернетки, і окремо -- коли вона не сьогоднішня.
                         Саме ця розбіжність і відправила цілий робочий день
@@ -268,14 +269,14 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
                 </div>
                 <div className="cell" style={{ cursor: "default", display: "block" }}>
                   <div className="cell-sub">
-                    {d.carName ? `🚙 ${d.carName}` : "авто не обрано"} · {STEP_NAMES[d.step] ?? d.step ?? "—"}
+                    {iconText(d.carName ? `🚙 ${d.carName}` : "авто не обрано")} · {STEP_NAMES[d.step] ?? d.step ?? "—"}
                     {d.tripStartedAt ? ` · виїхали ${clock(d.tripStartedAt)}` : " · ще не виїхали"}
                   </div>
-                  {!!d.objectNames && <div className="cell-sub">📍 {d.objectNames}</div>}
-                  {d.people.length > 0 && <div className="cell-sub">👥 {d.people.map(shortName).join(", ")}</div>}
+                  {!!d.objectNames && <div className="cell-sub">{iconText("📍")} {d.objectNames}</div>}
+                  {d.people.length > 0 && <div className="cell-sub">{iconText("👥")} {d.people.map(shortName).join(", ")}</div>}
                   <div style={{ marginTop: 8 }}>
                     <button className="chip chip-sm" style={{ color: "#d70015" }} onClick={() => deleteDraft(d)}>
-                      🗑 Прибрати
+                      {iconText("🗑")} Прибрати
                     </button>
                   </div>
                 </div>
@@ -290,10 +291,10 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
             data.submitted.map((d) => (
               <div key={d.foremanTgId} className="list" style={{ marginTop: 8 }}>
                 <div className="cell" style={{ cursor: "default" }}>
-                  <span className="cell-title">👤 {shortName(d.foremanName)}</span>
+                  <span className="cell-title">{iconText("👤")} {shortName(d.foremanName)}</span>
                   <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
                     <span className={`badge ${d.allApproved ? "ok" : "warn"}`}>
-                      {d.allApproved ? "✅ затверджено" : "очікує"}
+                      {iconText(d.allApproved ? "✅ затверджено" : "очікує")}
                     </span>
                     <span className="cell-sub">{d.km} км</span>
                   </span>
@@ -323,12 +324,12 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
                         .map((point, i) => (
                           <div key={`${point.at}-${i}`} className="trip-point">
                             <span className="trip-time">{clock(point.at)}</span>
-                            <span className="trip-label">{point.label}</span>
+                            <span className="trip-label">{iconText(point.label)}</span>
                           </div>
                         ))}
                       <div className="trip-point">
                         <span className="trip-time">{clock(d.trips[d.trips.length - 1]?.submittedAt ?? "")}</span>
-                        <span className="trip-label">📤 звіт відправлено</span>
+                        <span className="trip-label">{iconText("📤")} звіт відправлено</span>
                       </div>
                     </div>
                   </div>

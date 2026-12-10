@@ -302,12 +302,7 @@
 
 
 /* Shared presentation for the audited screens; screen CSS owns layout only. */
-[data-design="new"] .design-controls .road-classic-label { display: none; }
 [data-design="new"] .design-controls .road-new-label { display: inline; }
-[data-design="new"] .design-controls .road-icon {
-  display: inline-block; width: 1.15em; height: 1.15em;
-  vertical-align: -.2em; flex: none;
-}
 [data-design="new"] .design-controls :is(.section-title, .approval-sub, .calendar-day-heading h2) {
   color: var(--design-title); font-size: var(--design-section-size); font-weight: 600;
   text-transform: none; letter-spacing: normal;
@@ -434,3 +429,20 @@
   background: var(--design-danger-fill);
   color: var(--design-danger-text);
 }
+
+/* Canonical inline icon and quiet avatar palette, scoped to the opt-in theme. */
+[data-design="new"] .road-classic-label { display: none; }
+[data-design="new"] .road-icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -.2em;
+  flex: none;
+}
+[data-design="new"] .avatar-circle { color: var(--tg-link); background: var(--design-header); }
+[data-design="new"] .avatar-circle.accent-blue,
+[data-design="new"] .avatar-circle.accent-teal { background: var(--design-neutral-fill); }
+[data-design="new"] .avatar-circle.accent-orange,
+[data-design="new"] .avatar-circle.accent-purple { background: var(--design-pressed); }
+[data-design="new"] .road-icon[data-icon-tone="warning"] { color: var(--design-warning-text); }
+[data-design="new"] .road-icon[data-icon-tone="danger"] { color: var(--design-danger-text); }

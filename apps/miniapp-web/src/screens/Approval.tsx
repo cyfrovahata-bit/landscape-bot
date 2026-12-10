@@ -1,3 +1,4 @@
+import { iconText } from "../components/RoadIcon";
 import { DeductionEditor, type DeductionItem } from "../components/DeductionEditor";
 import { useEffect, useState, type CSSProperties } from "react";
 import { api, type Employee, type SalaryPack } from "../lib/api";
@@ -236,7 +237,7 @@ export function Approval({
     return (
       <div className="design-controls">
         <BackRow onBack={onBack} />
-        <div className="empty-state">⛔️ Доступно лише адміністратору</div>
+        <div className="empty-state">{iconText("⛔️")} Доступно лише адміністратору</div>
       </div>
     );
   }
@@ -245,13 +246,13 @@ export function Approval({
     <div className="design-controls">
       <BackRow onBack={onBack} />
       <div className="header">
-        <h1>✅ Затвердження</h1>
+        <h1>{iconText("✅")} Затвердження</h1>
         <div className="hint">Звіти, що очікують рішення</div>
       </div>
 
-      {error && <div className="empty-state">⚠️ {error}</div>}
+      {error && <div className="empty-state">{iconText("⚠️")} {error}</div>}
       {loading && !data && <div className="empty-state">Завантаження…</div>}
-      {data && !data.items.length && <div className="empty-state">🎉 Немає звітів на підтвердження</div>}
+      {data && !data.items.length && <div className="empty-state">{iconText("🎉")} Немає звітів на підтвердження</div>}
 
       {data && !!data.items.length && (
         <div>
@@ -288,7 +289,7 @@ export function Approval({
                       <div className="approval-rows">
                         <div className="approval-row">
                           <div className="approval-row-main">
-                            <span className="approval-row-name">🚗 Дорога</span>
+                            <span className="approval-row-name">{iconText("🚗")} Дорога</span>
                             <span className="approval-nums">
                               <span className="badge badge-sm">{it.km} км</span>
                               <span className="badge badge-sm">клас {it.tripClass}</span>
@@ -297,7 +298,7 @@ export function Approval({
                         </div>
                         <div className="approval-row">
                           <div className="approval-row-main">
-                            <span className="approval-row-name">💸 Доплата за виїзд</span>
+                            <span className="approval-row-name">{iconText("💸")} Доплата за виїзд</span>
                             <span className="approval-nums">
                               <span className="badge badge-sm">{it.roadAllowance.perPerson} грн/особу</span>
                               <span className="badge badge-sm ok">{it.roadAllowance.total} грн</span>
@@ -306,7 +307,7 @@ export function Approval({
                         </div>
                         <div className="approval-row">
                           <div className="approval-row-main">
-                            <span className="approval-row-name">💰 {it.deductionTotal ? "Фонд після відрахувань" : applied ? "Погодинна оплата" : "Фонд робіт (обсяг × тариф)"}</span>
+                            <span className="approval-row-name">{iconText("💰")} {it.deductionTotal ? "Фонд після відрахувань" : applied ? "Погодинна оплата" : "Фонд робіт (обсяг × тариф)"}</span>
                             <span className="approval-nums">
                               <span className="badge badge-sm ok">{Math.round(fund * 100) / 100} грн</span>
                             </span>
@@ -323,7 +324,7 @@ export function Approval({
                         them, with the hours and coefficient behind the
                         figure -- a list of names above it answered nothing. */}
                     <div className="hint" style={{ fontWeight: 600, marginBottom: 4 }}>
-                      📍 Обʼєкти та нарахування
+                      {iconText("📍")} Обʼєкти та нарахування
                     </div>
                     {it.objects.map((o) => {
                       const pack = salaryPacks.find((p) => p.objectId === o.objectId);
@@ -338,13 +339,13 @@ export function Approval({
                             <div className="picked-panel" style={{ marginTop: 8 }}>
                               {(o.photoUrls ?? []).map((url, i) => (
                                 <span key={url} className="picked-item">
-                                  <a href={url} target="_blank" rel="noreferrer">📷 фото {i + 1}</a>
+                                  <a href={url} target="_blank" rel="noreferrer">{iconText("📷")} фото {i + 1}</a>
                                 </span>
                               ))}
                             </div>
                           )}
 
-                          <div className="approval-sub">🛠 Роботи</div>
+                          <div className="approval-sub">{iconText("🛠")} Роботи</div>
                           <div className="approval-rows">
                             {o.works.map((w) => (
                               <div key={w.workId} className="approval-row">
@@ -363,7 +364,7 @@ export function Approval({
                                     показуємо лише виняток, щоб не засмічувати список. */}
                                 {!!w.employeeIds?.length && (
                                   <div className="hint" style={{ marginTop: 2 }}>
-                                    👤 окремо: {w.employeeIds.map((id) => shortName(employeeById.get(id)?.name ?? id)).join(", ")}
+                                    {iconText("👤")} окремо: {w.employeeIds.map((id) => shortName(employeeById.get(id)?.name ?? id)).join(", ")}
                                   </div>
                                 )}
                               </div>
@@ -372,7 +373,7 @@ export function Approval({
 
                           {!!pack?.rows.length && (
                             <>
-                              <div className="approval-sub">👥 Нарахування</div>
+                              <div className="approval-sub">{iconText("👥")} Нарахування</div>
                               <div className="approval-rows">
                                 {pack.rows.map((r) => {
                                   const emp = employeeById.get(r.employeeId);
@@ -390,7 +391,7 @@ export function Approval({
                                           {shortName(r.employeeName)}
                                           {role === "бригадир" && <span className="mark lead" title="бригадир"> Б</span>}
                                           {role === "старший" && <span className="mark senior" title="старший садівник"> С</span>}
-                                          {selfT && <span className="mark" title="приїхав сам — без доплати за виїзд"> 🚶</span>}
+                                          {selfT && <span className="mark" title="приїхав сам — без доплати за виїзд"> {iconText("🚶")}</span>}
                                         </span>
                                         <span className="approval-nums">
                                           {/* Червоне = ці години не в поділі: або їх
@@ -409,7 +410,7 @@ export function Approval({
                                 {pack.companyPay > 0 && (
                                   <div className="approval-row">
                                     <div className="approval-row-main">
-                                      <span className="approval-row-name">🏢 Фірма</span>
+                                      <span className="approval-row-name">{iconText("🏢")} Фірма</span>
                                       <span className="approval-nums">
                                         <span className="badge badge-sm">{pack.companyPay} грн</span>
                                       </span>
@@ -418,7 +419,7 @@ export function Approval({
                                 )}
                               </div>
                               <div className="hint" style={{ marginTop: 6 }}>
-                                Б — бригадир, С — старший, 🚶 — приїхав сам (без доплати за виїзд)
+                                Б — бригадир, С — старший, {iconText("🚶")} — приїхав сам (без доплати за виїзд)
                               </div>
                             </>
                           )}
@@ -426,7 +427,7 @@ export function Approval({
                       );
                     })}
 
-                    {it.deductionError&&<div role="alert">⚠️ {it.deductionError} Перевірте та збережіть відрахування.</div>}
+                    {it.deductionError&&<div role="alert">{iconText("⚠️")} {it.deductionError} Перевірте та збережіть відрахування.</div>}
                     <DeductionEditor key={`${key}|${it.deductionsRevision}|${it.reportRevision}`} items={it.deductions ?? []} busy={busy}
                       onDirty={dirty=>setDirtyDeductions(prev=>({...prev,[key]:dirty}))} onRefresh={()=>load()}
                       onSave={async items=>{
@@ -504,7 +505,7 @@ export function Approval({
                             Скасувати
                           </button>
                           <button className="chip danger-btn" onClick={() => confirmReturn(it)} disabled={busy}>
-                            {busy ? "Відправлення…" : "🔴 Підтвердити повернення"}
+                            {iconText(busy ? "Відправлення…" : "🔴 Підтвердити повернення")}
                           </button>
                         </div>
                       </div>

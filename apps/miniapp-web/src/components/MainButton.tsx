@@ -1,3 +1,4 @@
+import { iconText } from "./RoadIcon";
 import { useState, type ReactNode } from "react";
 
 type Props = {
@@ -25,7 +26,7 @@ export function MainButton({ text, onClick, disabled }: Props) {
   return (
     <div className="main-button">
       <button onClick={handleClick} disabled={disabled || busy}>
-        {text}
+        {iconText(text)}
       </button>
     </div>
   );
