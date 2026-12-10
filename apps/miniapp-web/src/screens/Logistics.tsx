@@ -180,7 +180,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
   const evenSplitPerPerson = uniquePeople.size ? Math.round((grandTotal / uniquePeople.size) * 100) / 100 : 0;
 
   return (
-    <div>
+    <div className="design-controls">
       <BackRow onBack={goBack} onHome={onBack} />
       <div className="header">
         <h1>🚚 Логістика</h1>

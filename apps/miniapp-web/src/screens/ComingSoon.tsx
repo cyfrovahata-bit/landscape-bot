@@ -6,7 +6,7 @@ export function ComingSoon({ title, onBack }: { title: string; onBack: () => voi
   // instead of stepping back to the menu, same as the in-app "‹ Назад" row.
   useTelegramBackButton(onBack);
   return (
-    <div>
+    <div className="design-controls">
       <BackRow onBack={onBack} />
       <div className="header">
         <h1>{title}</h1>

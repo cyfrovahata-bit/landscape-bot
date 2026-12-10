@@ -78,6 +78,7 @@ export function Menu({
   return (
     <div>
       <div className="menu-header">
+        <span className="menu-brand">GreenHand</span>
         <div className="menu-greeting-emoji">{emoji}</div>
         <h1>
           {text}
@@ -88,7 +89,7 @@ export function Menu({
 
       <div className="menu-grid">
         {items.map((item) => (
-          <button key={item.screen} className="menu-card" onClick={() => onNavigate(item.screen)}>
+          <button key={item.screen} data-section={item.screen} className="menu-card" onClick={() => onNavigate(item.screen)}>
             {!item.ready && <span className="badge menu-card-badge">Скоро</span>}
             <span className={`menu-card-icon accent-${item.accent}`}>{item.icon}</span>
             <svg className="menu-outline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"

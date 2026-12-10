@@ -234,7 +234,7 @@ export function Approval({
   // role check (both gate it today).
   if (isAdmin === false) {
     return (
-      <div>
+      <div className="design-controls">
         <BackRow onBack={onBack} />
         <div className="empty-state">⛔️ Доступно лише адміністратору</div>
       </div>
@@ -242,7 +242,7 @@ export function Approval({
   }
 
   return (
-    <div>
+    <div className="design-controls">
       <BackRow onBack={onBack} />
       <div className="header">
         <h1>✅ Затвердження</h1>

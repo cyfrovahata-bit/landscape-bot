@@ -178,7 +178,7 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <div>
+    <div className="design-controls">
       <BackRow onBack={onBack} onHome={onBack} />
       <div className="header">
         <h1>🚚 Поточні поїздки</h1>

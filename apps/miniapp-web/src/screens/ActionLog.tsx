@@ -64,7 +64,7 @@ export function ActionLog({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <div>
+    <div className="design-controls">
       <div className="back-row">
         <button className="back-btn" onClick={onBack}>‹ Назад</button>
         <button className="back-btn" onClick={load}>↻ Оновити</button>

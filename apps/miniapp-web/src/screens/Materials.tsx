@@ -103,7 +103,7 @@ export function Materials({ onBack, onSaved }: { onBack: () => void; onSaved: ()
   const moveTypeInfo = MOVE_TYPES.find((mt) => mt.value === moveType);
 
   return (
-    <div>
+    <div className="design-controls">
       <BackRow onBack={goBack} onHome={onBack} />
       <div className="header">
         <h1>🧱 Матеріали</h1>
