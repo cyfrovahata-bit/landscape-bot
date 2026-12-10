@@ -1,5 +1,6 @@
 import { ensureSheet, loadSheet, appendAccountingValues, sheetExists } from "./google/sheets.js";
 import { eq, sql } from "drizzle-orm";
+import { config } from "./config.js";
 import { db, schema } from "./db.js";
 
 // Same tab names/headers the legacy bot writes into (apps/bot/src/google/sheets/accounting.ts)
@@ -136,7 +137,11 @@ export async function writeAccountingReportForDay(params: { key: string; rows: A
     return { skipped: false, rows: 0 };
   }
 
-  await appendAccountingReportRows(rows);
+  if (config.isTestEnvironment) {
+    // Exercise the normal row builder and idempotency logic, but store output locally.
+    await db.execute(sql`INSERT INTO test_accounting_rows (export_key, rows_json)
+      VALUES (${key}, ${JSON.stringify(rows)}::jsonb) ON CONFLICT (export_key) DO NOTHING`);
+  } else await appendAccountingReportRows(rows);
   // Only after the rows are actually in the sheet: a key written first would
   // mark a failed export as done and the day would never reach the accountant.
   await db

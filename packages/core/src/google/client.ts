@@ -2,6 +2,7 @@ import { google } from "googleapis";
 import { config } from "../config.js";
 
 export function getGoogleAuth() {
+  if (config.isTestEnvironment) throw new Error("Google access disabled in test");
   const key = config.google.privateKey?.replace(/\\n/g, "\n");
 
   return new google.auth.JWT({

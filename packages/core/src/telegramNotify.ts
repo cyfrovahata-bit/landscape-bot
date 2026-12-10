@@ -13,6 +13,7 @@ export async function sendTelegramMessage(
   text: string,
   opts?: { buttons?: InlineButton[][] },
 ): Promise<void> {
+  if (config.isTestEnvironment) { console.log("[test] Telegram notification suppressed"); return; }
   const reply_markup = opts?.buttons
     ? {
         inline_keyboard: opts.buttons.map((row) =>

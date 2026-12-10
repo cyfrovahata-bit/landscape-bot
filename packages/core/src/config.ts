@@ -12,7 +12,20 @@ function normalizePrivateKey(raw: string | undefined): string {
   return key.replace(/\\n/g, "\n").replace(/\r/g, "").trim();
 }
 
+// Test deployments are deliberately fail-closed and never receive live credentials.
+export const isTestEnvironment = process.env.GREENHAND_TEST === "1";
+if (isTestEnvironment) {
+  if (process.env.RAILWAY_PROJECT_ID !== "3810f4a6-731e-4691-bb7f-81c18b56c517" ||
+      process.env.RAILWAY_ENVIRONMENT_NAME !== "test" ||
+      new URL(process.env.DATABASE_URL || "invalid:").hostname !== "postgres.railway.internal" ||
+      !process.env.TEST_ACCESS_PASSWORD || process.env.TEST_ACCESS_PASSWORD.length < 32 ||
+      ["BOT_TOKEN", "GOOGLE_SHEET_ID", "GOOGLE_FOLDER_ID", "GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_PRIVATE_KEY"].some(key => !!process.env[key])) {
+    throw new Error("Test isolation guard failed");
+  }
+}
+
 export const config = {
+  isTestEnvironment,
   sheetId: process.env.GOOGLE_SHEET_ID!,
   driveFolderId: process.env.GOOGLE_FOLDER_ID || "",
   google: {
@@ -30,5 +43,5 @@ export const config = {
 
 ["sheetId"].forEach((k) => {
   // @ts-ignore
-  if (!config[k]) throw new Error(`Missing env: ${k}`);
+  if (!isTestEnvironment && !config[k]) throw new Error(`Missing env: ${k}`);
 });

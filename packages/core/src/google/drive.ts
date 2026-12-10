@@ -4,6 +4,7 @@ import { config } from "../config.js";
 import { getGoogleAuth } from "./client.js";
 
 export async function uploadPhotoFromBuffer(fileName: string, buffer: Buffer): Promise<string> {
+  if (config.isTestEnvironment) return `data:image/jpeg;base64,${buffer.toString("base64")}`;
   if (!config.driveFolderId) throw new Error("Missing env: GOOGLE_FOLDER_ID");
 
   const auth = getGoogleAuth();

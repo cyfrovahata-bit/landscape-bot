@@ -17,6 +17,7 @@ import {
   ACCOUNTING_SHEET,
   importAccountingKeysFromSheet,
 } from "@landscape/core";
+import { seedTestData, requireTestLogin } from "./testEnvironment.js";
 import { requireTelegramAuth } from "./authMiddleware.js";
 import { registerTelegramWebhook, setupTelegramWebhook } from "./telegramWebhook.js";
 import { dictionariesRouter } from "./routes/dictionaries.js";
@@ -39,6 +40,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 app.use(cors());
+if (config.isTestEnvironment) app.use((req, res, next) => {
+  if (req.path === "/health") return next();
+  if (req.path.startsWith("/internal/") || req.path.startsWith("/telegram/")) { res.sendStatus(404); return; }
+  return requireTestLogin(req, res, next);
+});
 app.use(express.json());
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
@@ -412,10 +418,10 @@ app.get("/internal/data-summary", requireBotToken, async (_req, res) => {
 // /start self-registration + admin approve/reject, via Telegram webhook --
 // must be registered before the static catch-all below, which would
 // otherwise swallow POST /telegram/webhook into index.html.
-registerTelegramWebhook(app);
+if (!config.isTestEnvironment) registerTelegramWebhook(app);
 
 const apiRouter = express.Router();
-apiRouter.use(requireTelegramAuth);
+if (!config.isTestEnvironment) apiRouter.use(requireTelegramAuth);
 apiRouter.get("/me", (req, res) => res.json(req.user));
 apiRouter.use("/app-features", appFeaturesRouter);
 apiRouter.use("/dictionaries", dictionariesRouter);
@@ -492,7 +498,8 @@ async function main() {
   // БУХЗВІТ_META tab. No-ops once the table has rows (and once the tab is
   // gone), and must never take the server down with it -- a missing key
   // costs a duplicate export at worst, a failed boot costs the whole day.
-  importAccountingKeysFromSheet().catch((e) =>
+  if (config.isTestEnvironment) await seedTestData();
+  else importAccountingKeysFromSheet().catch((e) =>
     console.error(`[accounting] key import skipped: ${(e as Error).message}`),
   );
 
@@ -505,8 +512,10 @@ async function main() {
     console.log(`[miniapp-server] listening on :${port}`);
   });
 
-  startSyncLoop(config.syncIntervalMs);
-  await setupTelegramWebhook();
+  if (!config.isTestEnvironment) {
+    startSyncLoop(config.syncIntervalMs);
+    await setupTelegramWebhook();
+  }
 }
 
 main().catch((err) => {
