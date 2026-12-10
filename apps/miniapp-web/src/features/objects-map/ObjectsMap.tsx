@@ -97,8 +97,8 @@ export function ObjectsMap({ onBack }: {onBack: () => void}) {
       <p className="hint">Об’єктів за фільтром: {visible.length}</p>
       {visible.length ? <div className="objects-map-list">{visible.map(o=><div className="list objects-map-card" key={o.id} ref={el=>{cards.current[o.id]=el;}}>
         <button className="cell" aria-expanded={selected===o.id} disabled={saving || (!!mode && selected!==o.id)} onClick={()=>choose(o.id)}>
-          <span className="cell-title"><RoadIcon name="pin" legacy="📍"/> {o.name}<span className="cell-sub">{groupName(o)}</span></span>
-          <span className={`badge ${hasPoint(o)?"ok":"warn"}`}>{hasPoint(o)?"Є точка":"Без точки"}</span><RoadIcon name={selected===o.id?"up":"down"} legacy={selected===o.id?"▴":"▾"}/>
+          <span className="cell-title objects-map-title"><RoadIcon name="pin" legacy="📍"/><span className="objects-map-title-text">{o.name}<span className="cell-sub">{groupName(o)}</span></span></span>
+          <span className={`badge badge-sm ${hasPoint(o)?"ok":"warn"}`}>{hasPoint(o)?"Є точка":"Без точки"}</span><RoadIcon name={selected===o.id?"up":"down"} legacy={selected===o.id?"▴":"▾"}/>
         </button>
         {selected===o.id && <div className="objects-map-form">
           {mode ? <>
@@ -110,7 +110,7 @@ export function ObjectsMap({ onBack }: {onBack: () => void}) {
             </>}
             {mode !== "details" && <div className="grid-2"><div className="field"><label htmlFor="map-lat">Широта</label><input id="map-lat" inputMode="decimal" value={lat} onChange={e=>setLat(e.target.value)}/></div><div className="field"><label htmlFor="map-lng">Довгота</label><input id="map-lng" inputMode="decimal" value={lng} onChange={e=>setLng(e.target.value)}/></div></div>}
             <div className="field"><label htmlFor="map-address">Точна адреса</label><input id="map-address" value={address} maxLength={500} placeholder="Вкажіть перевірену адресу" onChange={e=>setAddress(e.target.value)}/></div>
-            <div className="field"><label htmlFor="map-notes">Примітки</label><textarea id="map-notes" value={notes} maxLength={2000} onChange={e=>setNotes(e.target.value)}/></div>
+            <div className="field"><label htmlFor="map-notes">Примітки</label><textarea id="map-notes" rows={2} value={notes} maxLength={2000} onChange={e=>setNotes(e.target.value)}/></div>
             <div className="objects-map-actions"><button className="chip design-action" disabled={saving} onClick={()=>setMode(null)}>Скасувати</button><button className="chip design-action selected" disabled={(mode!=="details"&&!draft)||saving} onClick={()=>void save()}>{saving?"Зберігаємо…":"Зберегти"}</button></div>
           </> : <>
             <div className="objects-map-info"><span className="hint">Адреса</span><strong>{o.streetAddress || "Не вказана"}</strong>
