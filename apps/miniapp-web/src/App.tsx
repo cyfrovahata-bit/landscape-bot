@@ -33,10 +33,8 @@ function readApprovalDeepLink(): { date: string; foremanTgId: number } | null {
   return { date, foremanTgId };
 }
 
-const DEFAULT_NEW_DESIGN = false;
-
 export default function App() {
-  const { backdatedEntryEnabled, refreshFeatures, setBackdatedEntryEnabled } = useAppFeatures();
+  const { backdatedEntryEnabled, refreshFeatures, setBackdatedEntryEnabled, newDesignEnabled, setNewDesignEnabled } = useAppFeatures();
   const [calendarEditPlan, setCalendarEditPlan] = useState<TripPlan | null>(null);
   const [calendarPlanDate, setCalendarPlanDate] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>("menu");
@@ -44,30 +42,11 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
-  const [designPreferences, setDesignPreferences] = useState<Record<number, boolean>>({});
-  const canPreviewDesign = !authError && me?.role === "ADMIN";
-  const designStorageKey = me ? `greenhand:design:${me.tgId}` : null;
-  let savedDesign = DEFAULT_NEW_DESIGN;
-  if (designStorageKey) {
-    try { savedDesign = localStorage.getItem(designStorageKey) === "new"; }
-    catch { /* Storage is optional. */ }
-  }
-  const newDesign = canPreviewDesign && me
-    ? designPreferences[me.tgId] ?? savedDesign
-    : DEFAULT_NEW_DESIGN;
-
+  const isAdmin = !authError && me?.role === "ADMIN";
   useLayoutEffect(() => {
-    if (newDesign) document.documentElement.dataset.design = "new";
+    if (newDesignEnabled) document.documentElement.dataset.design = "new";
     return () => { delete document.documentElement.dataset.design; };
-  }, [newDesign]);
-
-  function toggleDesign() {
-    if (!canPreviewDesign || !me || !designStorageKey) return;
-    const next = !newDesign;
-    setDesignPreferences(previous => ({ ...previous, [me.tgId]: next }));
-    try { localStorage.setItem(designStorageKey, next ? "new" : "classic"); }
-    catch { /* Keep the session choice. */ }
-  }
+  }, [newDesignEnabled]);
 
   const identityRefreshRef=useRef<Promise<void>|null>(null);
   const [approvalFocus, setApprovalFocus] = useState<{ date: string; foremanTgId: number } | null>(null);
@@ -147,9 +126,9 @@ export default function App() {
     <>
       <ThemeToggle
         onCalendar={me.role !== "ADMIN" && screen === "menu" && !authError ? () => setScreen("calendar") : undefined}
-        accessory={canPreviewDesign && screen === "menu" ? (
+        accessory={isAdmin && screen === "menu" ? (
           <AdminMenu backdatedEntryEnabled={backdatedEntryEnabled}
-            onBackdatedChange={setBackdatedEntryEnabled} newDesign={newDesign} onDesignChange={toggleDesign}
+            onBackdatedChange={setBackdatedEntryEnabled} newDesign={newDesignEnabled} onDesignChange={setNewDesignEnabled}
             onCalendar={() => setScreen("calendar")} onMap={() => setScreen("objectsMap")} />
         ) : undefined}
       />
@@ -191,7 +170,7 @@ export default function App() {
       {screen === "stats" && <Stats onBack={goMenu} isAdmin={me?.role === "ADMIN"} />}
       {screen === "adminOverview" && <AdminOverview onBack={goMenu} />}
       {screen === "actionLog" && <ActionLog onBack={goMenu} />}
-      {screen === "objectsMap" && canPreviewDesign && <ComingSoon title="Карта об’єктів" onBack={goMenu} />}
+      {screen === "objectsMap" && isAdmin && <ComingSoon title="Карта об’єктів" onBack={goMenu} />}
       {screen === "tools" && <ComingSoon title="🧰 Інструменти" onBack={goMenu} />}
       {screen === "approval" && (
         <Approval
