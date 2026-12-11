@@ -1,3 +1,5 @@
+import { getWebApp } from "../../lib/telegram";
+import { watchTripLocation } from "./location";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { normalizeRoutePoint, type RoutePoint } from "./routeGeometry";
 import { api } from "../../lib/api";
@@ -77,20 +79,20 @@ function TripMapContent({ objects, destinationId, legKey, active = false }: Trip
     return () => { live = false; };
   }, [ids, attempt]);
   const requestGps = active || gpsAttempt > 0;
+  const webApp = getWebApp();
+  const manager = webApp?.initData && webApp.isVersionAtLeast?.("8.0") ? webApp.LocationManager : undefined;
   useEffect(() => {
     if (!requestGps) return;
-    if (!navigator.geolocation) { setGps("GPS недоступний. Поїздка не зупиняється."); return; }
-    let live = true; setGps("Отримуємо місцезнаходження…");
-    let watch: number;
-    try { watch = navigator.geolocation.watchPosition(p => {
-      if (!live) return;
-      const point = {latitude: p.coords.latitude, longitude: p.coords.longitude};
-      if (!normalizeRoutePoint({lat:point.latitude,lng:point.longitude})) return;
-      setPosition(point); setOrigin(prev => prev ?? point); setGps("");
-    }, () => { if (live) setGps("GPS недоступний. Увімкніть геолокацію та надайте дозвіл у налаштуваннях."); },
-    {enableHighAccuracy: true, timeout: 12000, maximumAge: 15000}); } catch { setGps("GPS недоступний. Поїздка продовжується."); return; }
-    return () => { live = false; navigator.geolocation.clearWatch(watch); };
-  }, [requestGps, gpsAttempt]);
+    return watchTripLocation(manager, gpsAttempt > 0, point => {
+      setPosition(point); setOrigin(prev => prev ?? point);
+    }, setGps);
+  }, [requestGps, gpsAttempt, manager]);
+  function retryGps() {
+    if (manager?.isInited && manager.isAccessRequested && !manager.isAccessGranted) {
+      try { manager.openSettings(); } catch { /* older Telegram client */ }
+    }
+    setGpsAttempt(n=>n+1);
+  }
   useEffect(() => {
     if (!data?.config || !host.current) return;
     let live = true; setReady(false);
@@ -156,9 +158,9 @@ function TripMapContent({ objects, destinationId, legKey, active = false }: Trip
       {destinationId === "__base" && data && !data.base && <p className="hint">Координати бази не задані.</p>}
       {destinationId && destinationId !== "__base" && data && !target && <p className="hint">Координати об’єкта не задані.</p>}
       {data?.config && <div ref={host} className="trip-map-canvas" aria-label="Карта маршруту" />}
-      {!active && destinationId === "__base" && target && <button type="button" className="chip chip-sm" onClick={()=>setGpsAttempt(n=>n+1)}>Прокласти маршрут</button>}
-      {!active && data && objects.map(o => {const p=points.find(p=>p.id===o.objectId);return <div key={o.objectId} className="trip-map-object"><span>{o.objectName}</span>{p ? <button type="button" className="chip chip-sm" onClick={()=>{setSelected(p.id);setGpsAttempt(n=>n+1);}}>Маршрут</button> : <small>Без точки</small>}</div>;})}
-      {gps && <p className="hint" role="status">{gps} <button type="button" className="chip chip-sm" onClick={()=>setGpsAttempt(n=>n+1)}>Повторити GPS</button></p>}
+      {!active && destinationId === "__base" && target && <button type="button" className="chip chip-sm" onClick={retryGps}>Прокласти маршрут</button>}
+      {!active && data && objects.map(o => {const p=points.find(p=>p.id===o.objectId);return <div key={o.objectId} className="trip-map-object"><span>{o.objectName}</span>{p ? <button type="button" className="chip chip-sm" onClick={()=>{setSelected(p.id);retryGps();}}>Маршрут</button> : <small>Без точки</small>}</div>;})}
+      {gps && <p className="hint" role="status">{gps} <button type="button" className="chip chip-sm" onClick={retryGps}>Увімкнути GPS</button></p>}
       {routeError && <p className="hint">{routeError} <button type="button" className="chip chip-sm" onClick={()=>setRouteAttempt(n=>n+1)}>Повторити</button></p>}
       {target && hasPoint(target) && <a className="trip-map-navigation" href={directionsUrl(target)} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2Z"/></svg><span>Google Maps</span><span aria-hidden="true">↗</span></a>}
     </div>

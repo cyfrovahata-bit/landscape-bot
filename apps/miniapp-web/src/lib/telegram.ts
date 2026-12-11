@@ -7,7 +7,18 @@ type WebAppUser = { id: number; first_name?: string; username?: string };
 type ImpactStyle = "light" | "medium" | "heavy" | "rigid" | "soft";
 type NotificationType = "error" | "success" | "warning";
 
+export interface TelegramLocationManager {
+  isInited: boolean;
+  isLocationAvailable: boolean;
+  isAccessRequested: boolean;
+  isAccessGranted: boolean;
+  init(callback: () => void): void;
+  getLocation(callback: (location: {latitude: number; longitude: number} | null) => void): void;
+  openSettings(): void;
+}
 interface TelegramWebApp {
+  isVersionAtLeast?(version: string): boolean;
+  LocationManager?: TelegramLocationManager;
   initData: string;
   initDataUnsafe: { user?: WebAppUser };
   ready(): void;
