@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { normalizeRoutePoint, type RoutePoint } from "./routeGeometry";
 import { api } from "../../lib/api";
 import { loadMaps, toLatLng, type Maps, type MapInstance, type Marker } from "../objects-map/google";
 import { directionsUrl, hasPoint, type Coordinates, type MapConfig, type MapObject } from "../objects-map/model";
@@ -7,13 +8,13 @@ import "./trip-map.css";
 type Entry = { objectId: string; objectName: string };
 type NavigationData = { objects: MapObject[]; base: MapObject | null; config: MapConfig | null };
 type Line = { setMap(map: MapInstance | null): void };
-type Route = { distanceMeters?: number; durationMillis?: number; path?: Array<{lat(): number; lng(): number}>; createPolylines(): Line[] };
+type Route = { distanceMeters?: number; durationMillis?: number; path?: RoutePoint[]; createPolylines(): Line[] };
 type RouteMaps = Maps & { importLibrary(name: "routes"): Promise<{Route: {computeRoutes(request: Record<string, unknown>): Promise<{routes: Route[]}>}}> };
 const activeRoutes = new Map<string, Promise<Route>>();
 function routeFor(maps: Maps, origin: Coordinates, destination: Coordinates, key: string) {
   const old = activeRoutes.get(key);
   if (old) return old;
-  const request = (maps as RouteMaps).importLibrary("routes").then(async ({Route}) => {
+  const request = Promise.resolve().then(() => (maps as RouteMaps).importLibrary("routes")).then(async ({Route}) => {
     const {routes} = await Route.computeRoutes({origin: toLatLng(origin), destination: toLatLng(destination),
       travelMode: "DRIVING", fields: ["path", "distanceMeters", "durationMillis"]});
     if (!routes[0]) throw new Error("Маршрут не знайдено");
@@ -34,9 +35,22 @@ export function TripMapPreview({ objects, base = false }: {objects: Entry[]; bas
   </div>;
 }
 
-export function TripMap({ objects, destinationId, legKey, active = false }: {
-  objects: Entry[]; destinationId?: string; legKey?: string; active?: boolean;
-}) {
+type TripMapProps = { objects: Entry[]; destinationId?: string; legKey?: string; active?: boolean };
+class MapFailureBoundary extends Component<{children: ReactNode}, {failed: boolean}> {
+  state = {failed: false};
+  static getDerivedStateFromError() { return {failed: true}; }
+  render() {
+    if (this.state.failed) return <div className="trip-map design-surface" role="alert">
+      <p className="hint">Карта недоступна. Поїздка та облік часу продовжуються.</p>
+      <button type="button" className="chip chip-sm" onClick={() => this.setState({failed:false})}>Повторити карту</button>
+    </div>;
+    return this.props.children;
+  }
+}
+export function TripMap(props: TripMapProps) {
+  return <MapFailureBoundary><TripMapContent {...props} /></MapFailureBoundary>;
+}
+function TripMapContent({ objects, destinationId, legKey, active = false }: TripMapProps) {
   const ids = objects.map(o => o.objectId).join(",");
   const [data, setData] = useState<NavigationData | null>(null);
   const [error, setError] = useState("");
@@ -67,12 +81,14 @@ export function TripMap({ objects, destinationId, legKey, active = false }: {
     if (!requestGps) return;
     if (!navigator.geolocation) { setGps("GPS недоступний. Поїздка не зупиняється."); return; }
     let live = true; setGps("Отримуємо місцезнаходження…");
-    const watch = navigator.geolocation.watchPosition(p => {
+    let watch: number;
+    try { watch = navigator.geolocation.watchPosition(p => {
       if (!live) return;
       const point = {latitude: p.coords.latitude, longitude: p.coords.longitude};
+      if (!normalizeRoutePoint({lat:point.latitude,lng:point.longitude})) return;
       setPosition(point); setOrigin(prev => prev ?? point); setGps("");
     }, () => { if (live) setGps("GPS недоступний. Увімкніть геолокацію та надайте дозвіл у налаштуваннях."); },
-    {enableHighAccuracy: true, timeout: 12000, maximumAge: 15000});
+    {enableHighAccuracy: true, timeout: 12000, maximumAge: 15000}); } catch { setGps("GPS недоступний. Поїздка продовжується."); return; }
     return () => { live = false; navigator.geolocation.clearWatch(watch); };
   }, [requestGps, gpsAttempt]);
   useEffect(() => {
@@ -116,9 +132,15 @@ export function TripMap({ objects, destinationId, legKey, active = false }: {
   }, [ready, origin, target, legKey, routeAttempt]);
   useEffect(() => {
     const map = instance.current, maps = library.current; if (!ready || !map || !maps || !route) return;
-    const lines = route.createPolylines(); lines.forEach(l => l.setMap(map));
-    if (route.path?.length) { const bounds = new maps.LatLngBounds(); route.path.forEach(p => bounds.extend({lat:p.lat(),lng:p.lng()})); map.fitBounds(bounds); }
-    return () => lines.forEach(l => l.setMap(null));
+    let lines: Line[] = [];
+    try {
+      lines = route.createPolylines(); lines.forEach(l => l.setMap(map));
+      const path = (route.path ?? []).map(normalizeRoutePoint).filter(p => p !== null);
+      if (path.length) { const bounds = new maps.LatLngBounds(); path.forEach(p => bounds.extend(p)); map.fitBounds(bounds); }
+    } catch {
+      setRouteError("Не вдалося відобразити маршрут. Поїздка продовжується.");
+    }
+    return () => lines.forEach(l => { try { l.setMap(null); } catch { /* navigation cleanup must not affect the trip */ } });
   }, [ready, route]);
   return <div className={"trip-map design-surface"+(large?" trip-map-large":"")}>
     <div className="trip-map-toolbar">
