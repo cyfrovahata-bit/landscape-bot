@@ -25,7 +25,7 @@ export async function requireTestLogin(req: Request, res: Response, next: NextFu
   const expected = auditLogin ? process.env.TEST_AUDIT_PASSWORD : process.env.TEST_ACCESS_PASSWORD;
   const digest = (s: string) => createHash("sha256").update(s).digest();
   if (!account || !expected || expected.length < 32 || !timingSafeEqual(digest(password), digest(expected))) {
-    res.set("WWW-Authenticate", 'Basic realm="Landscape Island Test", charset="UTF-8"');
+    res.set("WWW-Authenticate", 'Basic realm="GreenHand Test", charset="UTF-8"');
     res.status(401).send("Ландшафтний острів — потрібен вхід у тестовий додаток"); return;
   }
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
