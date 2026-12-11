@@ -9,3 +9,25 @@
 .trip-map-large{position:fixed!important;z-index:10000;inset:0;margin:0;border-radius:0;background:var(--tg-bg,#f2f3ed);overflow:auto;padding:12px}
 .trip-map-large .trip-map-canvas{height:65vh}
 .trip-map a{display:inline-flex;text-decoration:none;margin-top:6px}
+
+/* Trip navigation: quiet compact controls, aligned with the road timesheet. */
+.trip-map { box-sizing:border-box; padding:8px 10px; }
+.trip-map-toolbar { flex-wrap:nowrap; gap:5px; min-height:30px; }
+.trip-map-toolbar strong { font-size:14px; font-weight:650; }
+.trip-map-icon-button { width:34px; height:34px; padding:0; flex:0 0 34px; display:inline-grid; place-items:center; border:1px solid var(--design-line,var(--tg-border)); border-radius:10px; background:var(--design-header,transparent); color:var(--tg-link); }
+.trip-map-icon-button svg,.trip-map-navigation svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.trip-map-estimate { font-size:13px; padding:2px 0 4px; justify-content:flex-start; gap:10px; font-variant-numeric:tabular-nums; }
+.trip-map-estimate span { color:var(--design-caption,var(--tg-hint)); }
+.trip-map-canvas { height:clamp(160px,27vh,205px); margin:4px 0; }
+.trip-map .trip-map-navigation { display:flex; width:fit-content; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--tg-link); background:transparent; border:0; padding:6px 2px; margin:2px 0 0; min-height:32px; box-sizing:border-box; }
+.trip-map .hint { font-size:12px; line-height:1.35; margin:4px 0; padding:0; }
+.trip-map-large .trip-map-canvas { height:65vh; }
+.road-active-trip > .trip-map:not(.trip-map-large) { margin:6px 12px; }
+[data-design="new"] .road-active-trip .drive-hero { padding:5px 10px; }
+[data-design="new"] .road-active-trip .drive-clock { display:flex; align-items:center; justify-content:space-between; width:100%; gap:8px; }
+[data-design="new"] .road-active-trip .drive-clock .timer-big { font-size:26px; line-height:1.25; padding:0; margin:0; }
+[data-design="new"] .road-active-trip .drive-clock .drive-state { margin:0; }
+[data-design="new"] .road-active-trip .drive-destination { margin:4px 12px; padding:0; font-size:13px; line-height:1.35; }
+[data-design="new"] .road-active-trip .drive-actions { display:flex; flex-wrap:nowrap; gap:6px; padding:3px 12px 7px; }
+[data-design="new"] .road-active-trip .drive-actions > button.chip { display:flex; flex:1 1 0; min-width:0; width:auto; min-height:36px; padding:6px 4px; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; gap:4px; white-space:normal; }
+[data-design="new"] .road-active-trip .drive-actions > button.chip .road-icon { flex:0 0 14px; width:14px; height:14px; }
