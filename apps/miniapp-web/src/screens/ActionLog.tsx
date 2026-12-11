@@ -96,7 +96,7 @@ export function ActionLog({ onBack }: { onBack: () => void }) {
       </div>
 
       {loading && <div className="empty-state">Читаю…</div>}
-      {!loading && rows.length === 0 && <div className="empty-state">За цей день записів немає.</div>}
+      {!loading && rows.length === 0 && <div className="empty-state brand-empty">За цей день записів немає.</div>}
 
       <div className="list">
         {rows.map((r) => (

@@ -118,7 +118,9 @@ export default function App() {
   const user = getInitDataUser();
   const goMenu = () => setScreen("menu");
   const authPanel = <div className="empty-state" role="alert">
+    {authLoading && <img className="brand-loading-logo" src="/brand-logo.jpg" alt="Ландшафтний острів" />}
     <h2>{authLoading ? 'Перевіряємо вхід…' : 'Потрібно перевірити вхід'}</h2>
+    {authLoading && <div className="brand-loading-track" aria-hidden="true" />}
     {authError && <p>{authError}</p>}
     {me && <p>Відкритий редактор збережено в цій вкладці. Непідтверджені зміни не закривайте.</p>}
     <button disabled={authLoading} onClick={() => {void refreshIdentity();}}>Повторити перевірку входу</button>
@@ -139,7 +141,7 @@ export default function App() {
       {authError && authPanel}
       {/* Hide, never unmount an editor with an unsaved in-memory snapshot. */}
       <div style={authError ? {display:'none'} : undefined}>
-      {toast && <div className="toast">{iconText(toast)}</div>}
+      {toast && <div className="toast"><svg className="brand-toast-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l5 5L20 5" fill="none" stroke="#c5e878" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>{newDesignEnabled ? toast.replace(/^✅\s*/, "") : iconText(toast)}</div>}
 
       {screen === "menu" && <Menu userName={user?.first_name} isAdmin={me?.role === "ADMIN"} onNavigate={(next) => { setCalendarPlanDate(null); setScreen(next); }} />}
       {screen === "calendar" && <TripCalendar initialDate={calendarPlanDate} onBack={() => {

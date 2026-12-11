@@ -1,3 +1,4 @@
+import { brandMarkerContent } from "../objects-map/brandMarker";
 import { RoadIcon } from "../../components/RoadIcon";
 import { getWebApp } from "../../lib/telegram";
 import { watchTripLocation } from "./location";
@@ -111,7 +112,7 @@ function TripMapContent({ objects, destinationId, legKey, active = false }: Trip
   useEffect(() => {
     const map = instance.current, maps = library.current; if (!ready || !maps || !map) return;
     const visible = active ? (target && hasPoint(target) ? [target] : []) : points;
-    const markers = visible.map(p => new maps.marker.AdvancedMarkerElement({map, position:toLatLng(p), title:p.name}));
+    const markers = visible.map(p => new maps.marker.AdvancedMarkerElement({map, position:toLatLng(p), title:p.name, content:brandMarkerContent()}));
     if (visible.length === 1) {map.setCenter(toLatLng(visible[0])); map.setZoom(15);}
     else if (visible.length > 1) { const bounds = new maps.LatLngBounds(); visible.forEach(p => bounds.extend(toLatLng(p))); map.fitBounds(bounds); }
     return () => markers.forEach(m => {m.map = null;});

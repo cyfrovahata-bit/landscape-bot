@@ -205,7 +205,7 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
         <>
           <div className="section-title">У дорозі зараз</div>
           {data.active.length === 0 ? (
-            <div className="empty-state">Жодне авто не в дорозі.</div>
+            <div className="empty-state brand-empty">Жодне авто не в дорозі.</div>
           ) : (
             <div className="list">
               {data.active.map((t) => (
@@ -253,7 +253,7 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
               звіт -- саме вони раніше не було видно ніде. */}
           <div className="section-title">Почали, але не здали</div>
           {pendingDrafts.length === 0 ? (
-            <div className="empty-state">Таких немає.</div>
+            <div className="empty-state brand-empty">Таких немає.</div>
           ) : (
             pendingDrafts.map((d) => (
               <div key={d.id??d.foremanTgId} className="list" style={{ marginTop: 8 }}>
@@ -286,7 +286,7 @@ export function AdminOverview({ onBack }: { onBack: () => void }) {
 
           <div className="section-title">Здані за цей день</div>
           {data.submitted.length === 0 ? (
-            <div className="empty-state">Ще нічого не здано.</div>
+            <div className="empty-state brand-empty">Ще нічого не здано.</div>
           ) : (
             data.submitted.map((d) => (
               <div key={d.foremanTgId} className="list" style={{ marginTop: 8 }}>

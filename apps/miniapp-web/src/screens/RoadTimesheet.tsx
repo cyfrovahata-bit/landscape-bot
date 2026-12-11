@@ -3906,7 +3906,7 @@ export function RoadTimesheet({
         )}
 
         <div className="section-title">Поточні поїздки</div>
-        {confirmedNoTrips(dayReportsLoad, date, submittedTrips.length > 0 || hasBuilderContent || currentTripRecords(serverRecords,recordId).length > 0) && <div className="empty-state">Сьогодні поїздок ще немає.</div>}
+        {confirmedNoTrips(dayReportsLoad, date, submittedTrips.length > 0 || hasBuilderContent || currentTripRecords(serverRecords,recordId).length > 0) && <div className="empty-state brand-empty">Сьогодні поїздок ще немає.</div>}
         {submittedTrips.map((trip) => renderTripCard(trip, trip.status !== "ЗАТВЕРДЖЕНО"))}
         {currentTripRecords(serverRecords,recordId).map(r => (
           <button className="cell" key={r.id} onClick={() => openServerRecord(r.id)}>
@@ -3969,7 +3969,7 @@ export function RoadTimesheet({
 
         <div className="section-title">Заплановані виїзди</div>
         {myIndexPlans.length === 0 && otherIndexPlans.length === 0 && (
-          <div className="empty-state">Нічого не заплановано.</div>
+          <div className="empty-state brand-empty">Нічого не заплановано.</div>
         )}
         {myIndexPlans.map(renderPlanCard)}
         {otherIndexPlans.length > 0 && (
@@ -4324,7 +4324,7 @@ export function RoadTimesheet({
           </div>
           {showChangeLog && (
             <div className="list" style={{ margin: "0 12px 12px" }}>
-              {!changeLog.length && <div className="empty-state">Ще немає записів</div>}
+              {!changeLog.length && <div className="empty-state brand-empty">Ще немає записів</div>}
               {changeLog.map((entry, i) => (
                 <div key={i} className="cell" style={{ cursor: "default" }}>
                   <span className="cell-title">{iconText(entry.label)}</span>

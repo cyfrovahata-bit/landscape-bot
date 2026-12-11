@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 160">
+  <path d="M0 160Q68 16 220 4Q116 28 28 160Z" fill="#06452e" opacity=".21"/>
+  <path d="M43 160Q122 47 220 35Q135 68 67 160Z" fill="#83ad18" opacity=".37"/>
+  <g fill="#83ad18" opacity=".48"><path d="M165 156Q125 140 119 101Q153 116 165 156Z"/><path d="M165 156Q145 110 170 77Q195 112 165 156Z"/><path d="M165 156Q183 115 220 110Q210 149 165 156Z"/></g>
+</svg>
