@@ -5264,7 +5264,11 @@ export function RoadTimesheet({
               поки сегмент іде, і завмирає, коли бус стоїть — видно з одного
               погляду, чи час зараз рахується, без жодного підпису. */}
           <div className="drive-hero design-surface">
-
+            {!nextUnvisited && (
+              <div className={`drive-road ${drivingSegmentStartedAt ? "moving" : ""}`} aria-hidden="true">
+                <span className="drive-car">{iconText("🚗")}</span>
+              </div>
+            )}
             <div className="drive-clock">
               <div className="drive-state">{nextUnvisited ? "В ДОРОЗІ" : "ПОВЕРТАЄМОСЬ"}</div>
               <div className="timer-big">
@@ -5272,7 +5276,7 @@ export function RoadTimesheet({
               </div>
             </div>
           </div>
-          {drivingSegmentStartedAt && <TripMap key={drivingSegmentStartedAt + (driveHeadingTo?.objectId || "__base")} objects={plans} destinationId={driveHeadingTo?.objectId || "__base"} legKey={drivingSegmentStartedAt} active />}
+          {drivingSegmentStartedAt && nextUnvisited && driveHeadingTo && <TripMap key={drivingSegmentStartedAt + driveHeadingTo.objectId} objects={plans} destinationId={driveHeadingTo.objectId} legKey={drivingSegmentStartedAt} active />}
           {!nextUnvisited && (
             <div className="hint" style={{ textAlign: "center" }}>
               Усі обʼєкти відвідано — час повертатись на базу
@@ -7011,13 +7015,20 @@ export function RoadTimesheet({
             const driving = !!drivingSegmentStartedAt;
             return (
               <>
-                <div className="step-badge">ПОВЕРНЕННЯ НА БАЗУ</div>
-                <div className="timer-big">
-                  {fmtHMS(drivingAccumulatedMs + (drivingSegmentStartedAt ? now - new Date(drivingSegmentStartedAt).getTime() : 0))}
+                <div className="road-active-trip">
+                  <div className="drive-hero design-surface">
+                    <div className={`drive-road ${driving ? "moving" : ""}`} aria-hidden="true">
+                      <span className="drive-car">{iconText("🚗")}</span>
+                    </div>
+                    <div className="drive-clock">
+                      <div className="drive-state">{driving ? "ПОВЕРТАЄМОСЬ" : "ПОВЕРНЕННЯ · ЗУПИНКА"}</div>
+                      <div className="timer-big">
+                        {fmtHMS(drivingAccumulatedMs + (drivingSegmentStartedAt ? now - new Date(drivingSegmentStartedAt).getTime() : 0))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 <div className="hint" style={{ textAlign: "center" }}>лише час у дорозі — на об'єктах не рахується</div>
-
-                {driving && <TripMap key={drivingSegmentStartedAt + (headingTo?.objectId || "__base")} objects={plans} destinationId={headingTo?.objectId || "__base"} legKey={drivingSegmentStartedAt!} active />}
                 {driving && headingTo && (
                   <div className="hint" style={{ textAlign: "center", padding: "6px 16px 0" }}>
                     Прямуємо до {iconText("📍")} {headingTo.objectName}
@@ -7182,7 +7193,6 @@ export function RoadTimesheet({
       {step === "RETURN" && (
         <>
           <div className="step-badge">ПОВЕРНЕННЯ</div>
-          <TripMapPreview objects={[]} base />
           {/* Ви вже на базі, а хтось ще доробляє. Це не помилка й нічого не
               блокує тут -- але звіт до їх зупинки не піде (див. `save()`), і
               бригадир має бачити, чого саме чекає, а не впертись у це аж на
