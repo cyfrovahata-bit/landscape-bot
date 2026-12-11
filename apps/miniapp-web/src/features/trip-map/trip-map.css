@@ -1,0 +1,11 @@
+.trip-map-preview{margin:6px 0}
+.trip-map{padding:8px;margin:8px 0;overflow:hidden;min-width:0}
+.trip-map-toolbar,.trip-map-estimate,.trip-map-object{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.trip-map-toolbar strong{margin-right:auto}
+.trip-map-estimate{font-size:13px;padding:5px 0}
+.trip-map-canvas{height:185px;width:100%;border-radius:12px;overflow:hidden;margin:6px 0}
+.trip-map-position{width:17px;height:17px;border:3px solid white;background:#3478db;border-radius:50%;box-shadow:0 0 0 3px #3478db66}
+.trip-map-object{padding:4px 0;font-size:13px}
+.trip-map-large{position:fixed!important;z-index:10000;inset:0;margin:0;border-radius:0;background:var(--tg-bg,#f2f3ed);overflow:auto;padding:12px}
+.trip-map-large .trip-map-canvas{height:65vh}
+.trip-map a{display:inline-flex;text-decoration:none;margin-top:6px}

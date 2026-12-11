@@ -1,3 +1,4 @@
+import { TripMapPreview } from "../features/trip-map/TripMap";
 import { CompactSelect } from "../components/CompactSelect";
 import { useEffect, useRef, useState } from "react";
 import { api, type TripPlan } from "../lib/api";
@@ -154,6 +155,7 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
               {object.works.length > 0 && <ul>{object.works.map((work) => <li key={work.workId}>{work.workName}</li>)}</ul>}
             </div>
           ))}
+          <TripMapPreview objects={plan.objects} />
           {plan.note && <p>{plan.note}</p>}
           {(isAdmin || (plan.mine && !plan.assignedByAdmin)) && (
             <div className="calendar-trip-actions">

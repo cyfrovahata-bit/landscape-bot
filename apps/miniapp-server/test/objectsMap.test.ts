@@ -33,6 +33,10 @@ test("object locations are separate, admin-only, validated, and reversible", asy
     assert.equal((await request("/removed","PUT",{latitude:48,longitude:22})).status,404);
     assert.equal((await request("/alpha","PUT",{latitude:48.62,longitude:22.31,streetAddress:"Вулиця 10",notes:"Вхід з двору"})).status,200);
     assert.equal((await request("/alpha","PUT",{latitude:48.63,longitude:22.32})).status,200);
+    const nav=await (await request("/navigation?ids=alpha,removed","GET",undefined,false)).json();
+    assert.equal(nav.objects.length,1); assert.equal(nav.objects[0].latitude,48.63);
+    assert.equal(nav.objects[0].notes,undefined);
+    assert.equal((await (await request("/navigation?ids=removed","GET",undefined,false)).json()).objects.length,0);
     const saved=await (await request()).json();
     assert.equal(saved.objects[0].latitude,48.63); assert.equal(saved.objects[0].longitude,22.32);
     assert.equal(saved.objects[0].address,"Група А");
