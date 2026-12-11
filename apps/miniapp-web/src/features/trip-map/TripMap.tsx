@@ -1,3 +1,4 @@
+import { RoadIcon } from "../../components/RoadIcon";
 import { getWebApp } from "../../lib/telegram";
 import { watchTripLocation } from "./location";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -31,8 +32,8 @@ function routeFor(maps: Maps, origin: Coordinates, destination: Coordinates, key
 export function TripMapPreview({ objects, base = false }: {objects: Entry[]; base?: boolean}) {
   const [open, setOpen] = useState(false);
   if (!objects.length && !base) return null;
-  return <div className="trip-map-preview">
-    <button type="button" className="chip chip-sm design-action" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Сховати карту" : base ? "📍 Маршрут до бази" : "📍 Карта виїзду"}</button>
+  return <div className={"trip-map-preview"+(open?" is-open":"")}>
+    <button type="button" className="chip chip-sm design-action" aria-expanded={open} onClick={() => setOpen(!open)}><RoadIcon name="pin" legacy="📍" /> {open ? "Сховати карту" : base ? "Маршрут до бази" : "Карта виїзду"}</button>
     {open && <TripMap objects={objects} destinationId={base ? "__base" : undefined} />}
   </div>;
 }

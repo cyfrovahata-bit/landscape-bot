@@ -290,7 +290,7 @@ export function Logistics({ onBack, onSaved }: { onBack: () => void; onSaved: ()
                         }
                         disabled={!selectable.length}
                       >
-                        {allSelected ? "✕ Зняти всю бригаду" : "✓ Обрати всю бригаду"}
+                        {allSelected ? "✕ Зняти всіх" : "✓ Обрати всіх"}
                       </button>
                       {g.members.map((emp) => {
                         const locked = lockedElsewhere.has(emp.id);
