@@ -1,4 +1,4 @@
-# GreenHand — Forest & Sage
+# Ландшафтний острів — Forest & Sage
 Design direction for the default style for all users. Classic stays intact. This file describes styling, not business rules. Test before production promotion.
 
 ## Visual language

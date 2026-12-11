@@ -78,7 +78,7 @@ export function Menu({
   return (
     <div>
       <div className="menu-header">
-        <span className="menu-brand">GreenHand</span>
+        <span className="menu-brand">Ландшафтний острів</span>
         <div className="menu-greeting-emoji">{emoji}</div>
         <h1>
           {text}

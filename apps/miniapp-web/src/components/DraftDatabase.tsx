@@ -16,7 +16,7 @@ export function DraftDatabase(){
     const r=await listTripDrafts(offset,true);setRows(v=>offset?[...v,...r.records]:r.records);setNext(r.nextOffset);setError('');setOpened(true);
   }catch(e){setError((e as Error).message);}}
   function download(){const url=URL.createObjectURL(new Blob([JSON.stringify(detail,null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download='greenhand-record-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    const a=document.createElement('a');a.href=url;a.download='Ландшафтний острів — історія запису.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   return <section>
     <button className="bulk-select-btn" onClick={()=>load(0)}>{iconText("🗄")} База поїздок: записи та історія</button>
     {error&&<p>{error}</p>}
