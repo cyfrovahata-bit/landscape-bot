@@ -145,10 +145,10 @@ function TripMapContent({ objects, destinationId, legKey, active = false }: Trip
   return <div className={"trip-map design-surface"+(large?" trip-map-large":"")}>
     <div className="trip-map-toolbar">
       <strong>{active ? "Маршрут" : "Карта виїзду"}</strong>
-      <button type="button" className="chip chip-sm" onClick={() => {setCollapsed(!collapsed); setLarge(false);}}>{collapsed?"Розгорнути":"Згорнути"}</button>
-      {!collapsed && <button type="button" className="chip chip-sm" onClick={() => setLarge(!large)}>{large?"Закрити":"На весь екран"}</button>}
+      <button type="button" className="trip-map-icon-button" aria-label={collapsed?"Розгорнути карту":"Згорнути карту"} title={collapsed?"Розгорнути карту":"Згорнути карту"} aria-expanded={!collapsed} onClick={() => {setCollapsed(!collapsed); setLarge(false);}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={collapsed?"m6 9 6 6 6-6":"m6 15 6-6 6 6"}/></svg></button>
+      {!collapsed && <button type="button" className="trip-map-icon-button" aria-label={large?"Закрити повноекранний режим":"На весь екран"} title={large?"Закрити":"На весь екран"} onClick={() => setLarge(!large)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={large?"M9 3v6H3m12-6v6h6M3 15h6v6m12-6h-6v6":"M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"}/></svg></button>}
     </div>
-    {route && <div className="trip-map-estimate">{route.distanceMeters != null && <b>{(route.distanceMeters/1000).toFixed(1)} км</b>}{route.durationMillis != null && <span>≈ {Math.ceil(route.durationMillis/60000)} хв · оцінка маршруту</span>}</div>}
+    {route && <div className="trip-map-estimate">{route.distanceMeters != null && <b>{(route.distanceMeters/1000).toFixed(1)} км</b>}{route.durationMillis != null && <span>≈ {Math.ceil(route.durationMillis/60000)} хв</span>}</div>}
     <div hidden={collapsed}>
       {error && <p className="hint" role="alert">{error} <button type="button" className="chip chip-sm" onClick={() => setAttempt(n=>n+1)}>Повторити</button></p>}
       {!data && !error && <p className="hint">Завантаження карти…</p>}
@@ -160,7 +160,7 @@ function TripMapContent({ objects, destinationId, legKey, active = false }: Trip
       {!active && data && objects.map(o => {const p=points.find(p=>p.id===o.objectId);return <div key={o.objectId} className="trip-map-object"><span>{o.objectName}</span>{p ? <button type="button" className="chip chip-sm" onClick={()=>{setSelected(p.id);setGpsAttempt(n=>n+1);}}>Маршрут</button> : <small>Без точки</small>}</div>;})}
       {gps && <p className="hint" role="status">{gps} <button type="button" className="chip chip-sm" onClick={()=>setGpsAttempt(n=>n+1)}>Повторити GPS</button></p>}
       {routeError && <p className="hint">{routeError} <button type="button" className="chip chip-sm" onClick={()=>setRouteAttempt(n=>n+1)}>Повторити</button></p>}
-      {target && hasPoint(target) && <a className="chip design-action" href={directionsUrl(target)} target="_blank" rel="noopener noreferrer">Відкрити Google Maps ↗</a>}
+      {target && hasPoint(target) && <a className="trip-map-navigation" href={directionsUrl(target)} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2Z"/></svg><span>Google Maps</span><span aria-hidden="true">↗</span></a>}
     </div>
   </div>;
 }
