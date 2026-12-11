@@ -1795,7 +1795,7 @@ export function RoadTimesheet({
   function renderTripCard(trip: SubmittedTrip, editable: boolean) {
     const expanded = expandedTripSeq === trip.tripSeq;
     return (
-      <div key={trip.tripSeq} className="list" style={{ marginTop: 8 }}>
+      <div key={trip.tripSeq} className="list road-submitted-card" style={{ marginTop: 8 }}>
         <button
           className="cell"
           onClick={() => setExpandedTripSeq(expanded ? null : trip.tripSeq)}
@@ -1811,7 +1811,7 @@ export function RoadTimesheet({
           </span>
         </button>
         {expanded && (
-          <div style={{ padding: "0 16px 12px" }}>
+          <div className="road-submitted-detail" style={{ padding: "0 16px 12px" }}>
             {/* People belong to the object they worked at, with the hours and
                 coefficients that decided their pay -- a flat roster of the
                 whole trip said who came along and nothing else. */}
@@ -1888,11 +1888,11 @@ export function RoadTimesheet({
             })}
           </div>
         )}
-        <div style={{ padding: "8px 16px 12px", display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="road-submitted-actions" style={{ padding: "8px 16px 12px", display: "flex", gap: 8, flexWrap: "wrap" }}>
           {editable ? (
             <>
               <button className="chip" onClick={() => editTrip(trip)}>
-                {iconText("✏️")} Редагувати цей виїзд
+                {iconText("✏️")} Редагувати
               </button>
               {/* Тільки коли поїздок кілька: прибрати ЄДИНУ означало б
                   «дня не було», а це не дія бригадира -- сервер таке теж
@@ -1900,7 +1900,7 @@ export function RoadTimesheet({
                   дубль обʼєкта подвоює людям години й фонд. */}
               {submittedTrips.length > 1 && (
                 <button className="chip danger-btn" onClick={() => deleteTrip(trip)}>
-                  {iconText("🗑")} Видалити цю поїздку
+                  {iconText("🗑")} Видалити
                 </button>
               )}
             </>
@@ -2321,22 +2321,22 @@ export function RoadTimesheet({
           <div className="cell-title" style={{ flex: 1 }}>{plan.carName || "без авто"}</div>
           {!plan.mine && <span className="badge">{shortName(plan.foremanName)}</span>}
         </div>
-        <div className="hint" style={{ marginTop: 6 }}>
-          {nPeople(plan.employeeIds.length)} · {nObjects(plan.objects.length)}
+        <div className="road-plan-summary">
+          <span>{nPeople(plan.employeeIds.length)} · {nObjects(plan.objects.length)}</span>
+          {plan.plannedDate && <span>{plan.plannedDate.split("-").reverse().join(".")}{plan.plannedTime && ` · ${plan.plannedTime}`}</span>}
         </div>
-        {plan.plannedDate && <div className="hint">{plan.plannedDate}{plan.plannedTime && ` · ${plan.plannedTime}`}</div>}
         {plan.assignedByAdmin && (
           <div className="hint road-plan-meta" style={{ marginTop: 4, color: "#a35c00" }}>
-            <RoadIcon name="person" legacy="👤" /> Запланував адміністратор · {plan.createdByName}
+            <RoadIcon name="person" legacy="👤" /> Запланував адміністратор: {plan.createdByName}
           </div>
         )}
-        <div style={{ marginTop: 6 }}>
+        <div className="road-plan-view-actions">
           <button className="chip chip-sm design-action" aria-expanded={expanded} onClick={() => setExpandedPlanId(expanded ? null : plan.id)}>
             <RoadIcon name={expanded ? "up" : "down"} legacy={expanded ? "▾" : "▸"} />{" "}
             {expanded ? "Сховати деталі" : <><span className="road-classic-label">Показати деталі</span><span className="road-new-label">Деталі</span></>}
           </button>
+          <TripMapPreview objects={plan.objects} />
         </div>
-        <TripMapPreview objects={plan.objects} />
         {expanded && (
           <div className="road-plan-details" style={{ marginTop: 10 }}>
             <div className="hint" style={{ fontWeight: 600 }}><RoadIcon name="person" legacy="👥" /> Люди</div>
@@ -4626,7 +4626,7 @@ export function RoadTimesheet({
                             // which doesn't make sense to do for a whole brigade at once.
                             disabled={!selectable.length || (!allSelected && editReturnStep === "REVIEW" && plans.length > 0)}
                           >
-                            {allSelected ? "✕ Зняти всю бригаду" : "✓ Обрати всю бригаду"}
+                            {allSelected ? "✕ Зняти всіх" : "✓ Обрати всіх"}
                           </button>
                           </div>
                           {/* Role order comes from groupByBrigade; this only sinks
@@ -4652,7 +4652,7 @@ export function RoadTimesheet({
                               >
                                 <span className="cell-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
                                   <span className={`checkbox ${checked ? "checked" : ""}`}>{checked ? "✓" : ""}</span>
-                                  <span className="road-person-name">{shortName(emp.name)}{!busyBy && <span className="road-new-label road-person-role">{employeeRole(emp)}</span>}</span>
+                                  <span className="road-person-name">{shortName(emp.name)}{!busyBy && <span className={`road-new-label road-person-role ${roleTagClass(employeeRole(emp))}`}>{employeeRole(emp)}</span>}</span>
                                 </span>
                                 <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
                                   {plannedBy && !busyBy && (
@@ -4737,7 +4737,7 @@ export function RoadTimesheet({
                           <div className="road-picker-toolbar">
                             <span className="badge road-new-label">{selectedCount}/{g.members.length}</span>
                       <button className={`bulk-select-btn design-action ${allSelected ? "active" : ""}`} onClick={() => toggleAllInCity(g.members)}>
-                        {allSelected ? "✕ Зняти всі в місті" : "✓ Обрати всі в місті"}
+                        {allSelected ? "✕ Зняти всі" : "✓ Обрати всі"}
                       </button>
                           </div>
                       {g.members.map((obj) => {
@@ -6287,7 +6287,7 @@ export function RoadTimesheet({
                                     )
                                   }
                                 >
-                                  {allSelected ? "✕ Зняти всю бригаду" : "✓ Обрати всю бригаду"}
+                                  {allSelected ? "✕ Зняти всіх" : "✓ Обрати всіх"}
                                 </button>
                                 {g.members.map((emp) => {
                                   const checked = addArrivedSelected.includes(emp.id);
