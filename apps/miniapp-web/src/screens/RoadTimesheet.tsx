@@ -1,3 +1,4 @@
+import { TripMap, TripMapPreview } from "../features/trip-map/TripMap";
 import { iconText } from "../components/RoadIcon";
 import { CompactSelect } from "../components/CompactSelect";
 import { CarBrandIcon } from "../components/CarBrandIcon";
@@ -2335,6 +2336,7 @@ export function RoadTimesheet({
             {expanded ? "Сховати деталі" : <><span className="road-classic-label">Показати деталі</span><span className="road-new-label">Деталі</span></>}
           </button>
         </div>
+        <TripMapPreview objects={plan.objects} />
         {expanded && (
           <div className="road-plan-details" style={{ marginTop: 10 }}>
             <div className="hint" style={{ fontWeight: 600 }}><RoadIcon name="person" legacy="👥" /> Люди</div>
@@ -2346,6 +2348,7 @@ export function RoadTimesheet({
               plan.objects.map((o) => (
                 <div key={o.objectId} className="road-plan-site" style={{ marginTop: 10 }}>
                   <div className="hint road-plan-site-title" style={{ fontWeight: 600 }}>{o.objectName}</div>
+                  <TripMapPreview objects={[o]} />
                   <ul className="bullets">
                     {o.works.length ? o.works.map((w) => <li key={w.workId}>{w.workName}</li>) : <li>без робіт</li>}
                   </ul>
@@ -5158,6 +5161,7 @@ export function RoadTimesheet({
             </div>
           )}
           <div className="section-title">Обʼєкти · роботи</div>
+          <TripMapPreview objects={plans} />
           <div className="list">
             {plans.map((p) => {
               const expanded = readyExpandedObjectId === p.objectId;
@@ -5260,9 +5264,7 @@ export function RoadTimesheet({
               поки сегмент іде, і завмирає, коли бус стоїть — видно з одного
               погляду, чи час зараз рахується, без жодного підпису. */}
           <div className="drive-hero design-surface">
-            <div className={`drive-road ${drivingSegmentStartedAt ? "moving" : ""}`}>
-              <span className="drive-car">{iconText("🚗")}</span>
-            </div>
+
             <div className="drive-clock">
               <div className="drive-state">{nextUnvisited ? "В ДОРОЗІ" : "ПОВЕРТАЄМОСЬ"}</div>
               <div className="timer-big">
@@ -5270,6 +5272,7 @@ export function RoadTimesheet({
               </div>
             </div>
           </div>
+          {drivingSegmentStartedAt && <TripMap key={drivingSegmentStartedAt + (driveHeadingTo?.objectId || "__base")} objects={plans} destinationId={driveHeadingTo?.objectId || "__base"} legKey={drivingSegmentStartedAt} active />}
           {!nextUnvisited && (
             <div className="hint" style={{ textAlign: "center" }}>
               Усі обʼєкти відвідано — час повертатись на базу
@@ -7014,6 +7017,7 @@ export function RoadTimesheet({
                 </div>
                 <div className="hint" style={{ textAlign: "center" }}>лише час у дорозі — на об'єктах не рахується</div>
 
+                {driving && <TripMap key={drivingSegmentStartedAt + (headingTo?.objectId || "__base")} objects={plans} destinationId={headingTo?.objectId || "__base"} legKey={drivingSegmentStartedAt!} active />}
                 {driving && headingTo && (
                   <div className="hint" style={{ textAlign: "center", padding: "6px 16px 0" }}>
                     Прямуємо до {iconText("📍")} {headingTo.objectName}
@@ -7178,6 +7182,7 @@ export function RoadTimesheet({
       {step === "RETURN" && (
         <>
           <div className="step-badge">ПОВЕРНЕННЯ</div>
+          <TripMapPreview objects={[]} base />
           {/* Ви вже на базі, а хтось ще доробляє. Це не помилка й нічого не
               блокує тут -- але звіт до їх зупинки не піде (див. `save()`), і
               бригадир має бачити, чого саме чекає, а не впертись у це аж на

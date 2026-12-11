@@ -1,5 +1,5 @@
 import { db as productionDb, schema } from "@landscape/core";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { pgTable, text, doublePrecision, bigint, timestamp } from "drizzle-orm/pg-core";
 import { asyncRouter } from "../asyncRouter.js";
 
@@ -19,6 +19,23 @@ export function createObjectsMapRouter(db: typeof productionDb, config = {
   mapId: process.env.GOOGLE_MAPS_MAP_ID?.trim() || "",
 }) {
   const router = asyncRouter();
+  // Read-only navigation data; the admin map and all editing remain admin-only.
+  router.get("/navigation", async (req, res) => {
+    if (!req.user || !["ADMIN", "BRIGADIER"].includes(req.user.role)) { res.sendStatus(403); return; }
+    const ids = typeof req.query.ids === "string" ? req.query.ids.split(",").filter(Boolean).slice(0, 100) : [];
+    const objects = ids.length ? await db.select({
+      id: schema.objects.id, name: schema.objects.name, latitude: locations.latitude,
+      longitude: locations.longitude, streetAddress: locations.streetAddress,
+    }).from(schema.objects).leftJoin(locations, eq(locations.objectId, schema.objects.id))
+      .where(and(eq(schema.objects.active, true), inArray(schema.objects.id, ids))) : [];
+    const lat = process.env.TRIP_BASE_LATITUDE, lng = process.env.TRIP_BASE_LONGITUDE;
+    const latitude = Number(lat), longitude = Number(lng);
+    const base = lat?.trim() && lng?.trim() && Number.isFinite(latitude) && Number.isFinite(longitude) &&
+      Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180
+      ? { id: "__base", name: "База", latitude, longitude, streetAddress: null } : null;
+    res.set("Cache-Control", "no-store");
+    res.json({ objects, base, config: config.apiKey && config.mapId ? config : null });
+  });
   // Match the already admin-only menu. All routes are behind Telegram auth.
   router.use((req, res, next) => {
     if (req.user?.role !== "ADMIN") { res.status(403).json({ error: "Лише адміністратор має доступ до карти." }); return; }
