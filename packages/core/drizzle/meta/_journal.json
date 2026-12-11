@@ -155,6 +155,20 @@
       "when": 1796342400000,
       "tag": "0021_trip_plan_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796958000000,
+      "tag": "0022_object_locations",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796960000000,
+      "tag": "0023_object_location_details",
+      "breakpoints": true
     }
   ]
 }

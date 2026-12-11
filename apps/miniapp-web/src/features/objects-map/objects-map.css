@@ -1,0 +1,44 @@
+/* Screen layout only: reuse design.css colors, typography and controls. */
+.objects-map {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding-bottom: 24px;
+}
+.objects-map > :is(.calendar-heading, .calendar-views, .field, .search-box, .hint) { margin: 0; }
+.objects-map .search-box { display: block; width: 100%; min-width: 0; margin: 0; padding: 8px 12px; }
+.objects-map .field { min-width: 0; margin: 0; }
+.objects-map .field label { margin: 0 0 4px; }
+.objects-map .field :is(input, textarea, .compact-select) { width: 100%; min-width: 0; padding: 8px 10px; }
+.objects-map .field textarea { display: block; min-height: 56px; font-size: 15px; line-height: 1.4; resize: vertical; }
+.objects-map .grid-2 { padding: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.objects-map .calendar-views { gap: 6px; }
+.objects-map .calendar-views > button { flex: 1 1 0; min-width: 0; padding-inline: 6px; white-space: normal; }
+.objects-map-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.objects-map-top { scroll-margin-top: 12px; }
+.objects-map-top:empty { display: none; }
+.objects-map-notice { padding: 0; margin: 0; font-size: 12px; line-height: 1.35; }
+.objects-map-surface { overflow: hidden; margin: 0; }
+.objects-map-canvas { width: 100%; height: clamp(240px, 42vh, 420px); }
+.objects-map-list { display: grid; gap: 6px; min-width: 0; }
+.objects-map .objects-map-card { margin: 0; overflow: hidden; min-width: 0; }
+[data-design="new"] .objects-map-card > .cell,
+.objects-map-card > .cell { flex-wrap: nowrap; padding: 8px 10px; gap: 6px; min-height: 48px; }
+.objects-map-card > .cell > .cell-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.objects-map-title { display: flex; align-items: flex-start; gap: 6px; }
+.objects-map-title > :is(svg, .road-classic-label) { flex: 0 0 auto; margin-top: 2px; }
+.objects-map-title-text { min-width: 0; }
+.objects-map .cell-title .cell-sub { display: block; margin-top: 1px; white-space: normal; }
+.objects-map-card > .cell > .badge { flex-shrink: 0; white-space: nowrap; }
+.objects-map-card > .cell > :last-child { margin: 0; flex-shrink: 0; }
+.objects-map-form { display: grid; min-width: 0; gap: 8px; padding: 10px; border-top: 1px solid var(--design-line, var(--tg-border)); }
+.objects-map-form > .hint { margin: 0; }
+.objects-map-info { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.objects-map-info .hint { margin: 0; padding: 0; }
+.objects-map-info > span:not(.hint) { white-space: pre-wrap; }
+.objects-map-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.objects-map-actions .chip { margin: 0; min-width: 0; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding-inline: 6px; text-align: center; white-space: normal; }
+.objects-map-actions .chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.objects-map-card .objects-map-canvas { height: 280px; }

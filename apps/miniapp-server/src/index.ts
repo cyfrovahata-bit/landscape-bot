@@ -20,6 +20,7 @@ import {
 import { seedTestData, requireTestLogin } from "./testEnvironment.js";
 import { requireTelegramAuth } from "./authMiddleware.js";
 import { registerTelegramWebhook, setupTelegramWebhook } from "./telegramWebhook.js";
+import { objectsMapRouter } from "./routes/objectsMap.js";
 import { dictionariesRouter } from "./routes/dictionaries.js";
 import { logisticsRouter } from "./routes/logistics.js";
 import { materialsRouter } from "./routes/materials.js";
@@ -425,6 +426,7 @@ if (!config.isTestEnvironment) apiRouter.use(requireTelegramAuth);
 apiRouter.get("/me", (req, res) => res.json(req.user));
 apiRouter.use("/app-features", appFeaturesRouter);
 apiRouter.use("/dictionaries", dictionariesRouter);
+apiRouter.use("/objects-map", objectsMapRouter);
 apiRouter.use("/logistics", logisticsRouter);
 apiRouter.use("/materials", materialsRouter);
 apiRouter.use("/stats", statsRouter);
