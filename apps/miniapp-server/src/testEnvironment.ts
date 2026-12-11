@@ -1,7 +1,7 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { db, schema, config } from "@landscape/core";
 import { eq, sql } from "drizzle-orm";
-import type { Request, Response, NextFunction } from "express";
+import express, { type Request, type Response, type NextFunction } from "express";
 import { normRole } from "./authMiddleware.js";
 
 const accounts = {
@@ -13,18 +13,67 @@ const accounts = {
   admin2: { id: 900005, name: "Тестовий Адміністратор 2", role: "АДМІН" },
 } as const;
 
+const COOKIE = "__Host-landscape_test";
+const SESSION_SECONDS = 8 * 60 * 60;
+const digest = (s: string) => createHash("sha256").update(s).digest();
+function accountFor(name: string) {
+  return name === "audit-north" ? accounts.north : Object.hasOwn(accounts, name) ? accounts[name as keyof typeof accounts] : undefined;
+}
+function passwordFor(name: string) {
+  return name === "audit-admin" || name === "audit-north" ? process.env.TEST_AUDIT_PASSWORD : process.env.TEST_ACCESS_PASSWORD;
+}
+function validPassword(name: string, password: string) {
+  const expected = passwordFor(name);
+  return !!accountFor(name) && !!expected && expected.length >= 32 && timingSafeEqual(digest(password), digest(expected));
+}
+function sign(name: string, expires: number, secret: string) {
+  return createHmac("sha256", secret).update(`landscape-test-session-v1:${name}:${expires}`).digest("base64url");
+}
+function sessionName(req: Request) {
+  const cookie = (req.header("cookie") || "").split(";").map(v => v.trim()).find(v => v.startsWith(COOKIE + "="))?.slice(COOKIE.length + 1);
+  if (!cookie || cookie.length > 256) return "";
+  const [name, exp, signature, extra] = cookie.split(".");
+  const expires = Number(exp);
+  const secret = passwordFor(name);
+  const now = Math.floor(Date.now() / 1000);
+  if (extra !== undefined || !accountFor(name) || !secret || secret.length < 32 || !Number.isSafeInteger(expires) || expires <= now || expires > now + SESSION_SECONDS || !signature) return "";
+  return timingSafeEqual(digest(signature), digest(sign(name, expires, secret))) ? name : "";
+}
+function loginPage(res: Response, invalid = false) {
+  res.set("Cache-Control", "no-store");
+  res.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+  res.status(invalid ? 401 : 200).type("html").send(`<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ландшафтний острів — тестовий вхід</title><style>body{margin:0;background:#f2f3ed;font:16px system-ui;color:#183c2d;display:grid;min-height:100vh;place-items:center}main{box-sizing:border-box;width:min(90%,390px);padding:28px;border:1px solid #dce3d7;border-radius:24px;background:#fff}h1{font-size:24px;margin:8px 0}p{color:#607369}label{display:block;margin:18px 0 6px}input,button{box-sizing:border-box;width:100%;padding:12px;border:1px solid #d1dcd3;border-radius:12px;font:inherit}button{margin-top:22px;background:#255a43;color:white;font-weight:600;border:0}.error{color:#a73535}</style><main><small>Тестове середовище</small><h1>Ландшафтний острів</h1><p>Увійдіть під тестовим обліковим записом.</p>${invalid ? '<p class="error" role="alert">Невірний логін або пароль.</p>' : ''}<form action="/test-login" method="post"><label for="username">Логін</label><input id="username" name="username" autocomplete="username" required maxlength="50"><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="512"><button type="submit">Увійти</button></form></main></html>`);
+}
+const parseLogin = express.urlencoded({ extended: false, limit: "4kb", parameterLimit: 3 });
 export async function requireTestLogin(req: Request, res: Response, next: NextFunction) {
   if (!config.isTestEnvironment) { res.sendStatus(404); return; }
+  if (req.path === "/test-login" && req.method === "GET") { loginPage(res); return; }
+  if (req.path === "/test-login" && req.method === "POST") {
+    if (req.header("origin") !== "https://" + req.get("host")) { res.sendStatus(403); return; }
+    parseLogin(req, res, async (error) => {
+      if (error) { res.sendStatus(400); return; }
+      const name = typeof req.body?.username === "string" ? req.body.username : "";
+      const password = typeof req.body?.password === "string" ? req.body.password : "";
+      if (!validPassword(name, password)) { loginPage(res, true); return; }
+      try {
+        const [row] = await db.select().from(schema.users).where(eq(schema.users.tgId, BigInt(accountFor(name)!.id))).limit(1);
+        if (!row?.active) { loginPage(res, true); return; }
+        const expires = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
+        res.cookie(COOKIE, `${name}.${expires}.${sign(name, expires, passwordFor(name)!)}`, { httpOnly: true, secure: true, sameSite: "strict", path: "/", maxAge: SESSION_SECONDS * 1000 });
+        res.set("Cache-Control", "no-store").redirect(303, "/");
+      } catch (e) { next(e); }
+    });
+    return;
+  }
   const header = req.header("authorization") || "";
   const raw = header.startsWith("Basic ") ? Buffer.from(header.slice(6), "base64").toString("utf8") : "";
   const split = raw.indexOf(":");
-  const name = split >= 0 ? raw.slice(0, split) : "";
+  const basicName = split >= 0 ? raw.slice(0, split) : "";
   const password = split >= 0 ? raw.slice(split + 1) : "";
-  const auditLogin = name === "audit-admin" || name === "audit-north";
-  const account = name === "audit-north" ? accounts.north : Object.hasOwn(accounts, name) ? accounts[name as keyof typeof accounts] : undefined;
-  const expected = auditLogin ? process.env.TEST_AUDIT_PASSWORD : process.env.TEST_ACCESS_PASSWORD;
-  const digest = (s: string) => createHash("sha256").update(s).digest();
-  if (!account || !expected || expected.length < 32 || !timingSafeEqual(digest(password), digest(expected))) {
+  const name = sessionName(req) || (validPassword(basicName, password) ? basicName : "");
+  const account = accountFor(name);
+  if (!account) {
+    if (req.method === "GET" && req.path === "/" && req.header("accept")?.includes("text/html")) { loginPage(res); return; }
     res.set("WWW-Authenticate", 'Basic realm="GreenHand Test", charset="UTF-8"');
     res.status(401).send("Ландшафтний острів — потрібен вхід у тестовий додаток"); return;
   }
