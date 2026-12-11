@@ -4018,7 +4018,7 @@ export function RoadTimesheet({
     .map((x) => x.c);
 
   return (
-    <div className="design-controls">
+    <div className="design-controls road-flow" data-road-step={step}>
       <BackRow
         onBack={goBack}
         onHub={step === "HUB" && !submittedTrips.length ? undefined : goHub}
@@ -4031,7 +4031,7 @@ export function RoadTimesheet({
         <h1>Дорожній табель</h1>
         {step === "DRIVE" && (
           <button className="back-btn design-action road-drive-edit" onClick={() => setStep("HUB")}>
-            <RoadIcon name="edit" legacy="✏️" /> Редагувати поїздку
+            <RoadIcon name="edit" legacy="✏️" /> Редагувати
           </button>
         )}
       </div>
@@ -4187,11 +4187,12 @@ export function RoadTimesheet({
                 {lastTrip.date} · {cars.find((c) => c.id === lastTrip.carId)?.name ?? lastTrip.carId} · {nPeople(lastTrip.employeeIds.length)} ·{" "}
                 {nObjects(lastTrip.objects.length)}
               </div>
-              <div style={{ marginTop: 6 }}>
-                <button className="chip design-action" aria-expanded={lastTripExpanded} onClick={() => setLastTripExpanded((v) => !v)}>
-                  <RoadIcon name={lastTripExpanded ? "up" : "down"} legacy={lastTripExpanded ? "▾" : "▸"} />{" "}
-                  {lastTripExpanded ? "Сховати деталі" : "Показати деталі"}
+              <div className="road-repeat-actions">
+                <button className="chip chip-sm design-action" aria-expanded={lastTripExpanded} onClick={() => setLastTripExpanded((v) => !v)}>
+                  <RoadIcon name={lastTripExpanded ? "up" : "down"} legacy={lastTripExpanded ? "▾" : "▸"} /> Деталі
                 </button>
+                <button className="chip chip-sm design-action" onClick={() => setLastTrip(null)}>Приховати</button>
+                <button className="chip chip-sm selected design-action" onClick={applyLastTrip}>Застосувати</button>
               </div>
               {lastTripExpanded && (
                 <div style={{ marginTop: 10 }}>
@@ -4214,14 +4215,6 @@ export function RoadTimesheet({
                   ))}
                 </div>
               )}
-              <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-                <button className="chip design-action" onClick={() => setLastTrip(null)}>
-                  Приховати
-                </button>
-                <button className="chip selected design-action" onClick={applyLastTrip}>
-                  Застосувати
-                </button>
-              </div>
             </div>
           )}
 
@@ -4953,7 +4946,7 @@ export function RoadTimesheet({
                   <span>Обсяги</span>
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span className={`badge ${unfilled.length ? "" : "ok"}`}>
-                      заповнено {plan.works.length - unfilled.length}/{plan.works.length}
+                      {plan.works.length - unfilled.length}/{plan.works.length} заповнено
                     </span>
                     <button className="chip chip-sm" onClick={() => setBulkVolumeInput(bulkVolumeInput === null ? "" : null)}>
                       Масовий ввід
@@ -4999,7 +4992,7 @@ export function RoadTimesheet({
                     const filled = !!w.volume && w.volume !== "?";
                     return (
                       <div key={w.workId} className="cell-row">
-                        <button className="cell" onClick={() => openVolumeDetail(planObjectId, w)}>
+                        <button className="cell road-volume-row" onClick={() => openVolumeDetail(planObjectId, w)}>
                           <span className="cell-title"><WorkPickerText name={w.workName} unit={workPickerUnit(w)} /></span>
                           {filled ? (
                             <span className="badge ok">
@@ -5038,13 +5031,8 @@ export function RoadTimesheet({
                   })}
                 </div>
                 {unfilled.length > 0 && (
-                  <div className="hint" style={{ padding: "8px 16px" }}>
-                    {iconText("🟡")} Без обсягу:
-                    <ul className="bullets">
-                      {unfilled.map((w) => (
-                        <li key={w.workId}>{w.workName}</li>
-                      ))}
-                    </ul>
+                  <div className="hint" style={{ padding: "6px 16px" }}>
+                    {iconText("🟡")} Без обсягу: {unfilled.length}
                   </div>
                 )}
 
@@ -5396,11 +5384,11 @@ export function RoadTimesheet({
               return (
                 <div className="list" key={p.objectId}>
                   <div className="cell-row">
-                    <button className="cell" aria-expanded={expanded} onClick={() => setExpandedDriveObjectId(expanded ? null : p.objectId)}>
+                    <button className="cell road-object-row" aria-expanded={expanded} onClick={() => setExpandedDriveObjectId(expanded ? null : p.objectId)}>
                       <span className="cell-title">
                         {expanded ? "▾" : "▸"} {iconText(icon)} {p.objectName}
                       </span>
-                      <span className="road-route-counts" style={{ display: "flex", gap: 6 }}>
+                      <span className="road-route-counts road-row-meta" style={{ display: "flex", gap: 6 }}>
                         {peopleTotal > 0 && (
                           <span className={`badge ${peopleBadge}`}>
                             <RoadIcon name="person" legacy="👤" /> {peopleHere}/{peopleTotal}
@@ -5769,7 +5757,7 @@ export function RoadTimesheet({
                         const open = expandedPersonId === id;
                         return (
                           <div key={id} className="cell" style={{ cursor: "default", display: "block" }}>
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                            <div className="road-person-timer-row">
                               {/* Імʼя -- і кнопка розгортання: дії під ним потрібні
                                   раз на день, а місце займали в кожного рядка. */}
                               <button
@@ -5781,7 +5769,7 @@ export function RoadTimesheet({
                               >
                                 {open ? "▾" : "▸"} {iconText(cameOnOwn ? "🚶" : "🚐")} {shortName(employeeName(id))}
                               </button>
-                              <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                              <span className="road-person-timer-actions">
                                 {elapsed > 0 && <span className="hint">{fmtHMS(elapsed)}</span>}
                                 {running ? (
                                   <button className="chip chip-sm danger-btn" onClick={() => stopPersonTimer(atObjectId, id)}>
@@ -6017,7 +6005,7 @@ export function RoadTimesheet({
                           }}
                           disabled={!plan.here.length && !(carPresent && onboard.length)}
                         >
-                          <span className="cell-title">{iconText("🚶")} Перевести на інший обʼєкт</span>
+                          <span className="cell-title">{iconText("🚶")} Перевести на обʼєкт</span>
                           <span className="cell-sub">пішки, поруч</span>
                         </button>
                       </div>
@@ -6094,8 +6082,8 @@ export function RoadTimesheet({
                           }}
                           disabled={!plan.here.length}
                         >
-                          <span className="cell-title">{iconText("🚗")} Машина вибула по справам</span>
-                          <span className="cell-sub">ці км не йдуть у доплату за виїзд</span>
+                          <span className="cell-title">{iconText("🚗")} Машина у справах</span>
+                          <span className="cell-sub">км без доплати</span>
                         </button>
                       </div>
                     )}
@@ -6712,7 +6700,7 @@ export function RoadTimesheet({
                           return (
                             <button
                               key={id}
-                              className="cell"
+                              className="cell road-manual-hours-row"
                               onClick={() => {
                                 setManualHoursEmployeeId(id);
                                 setManualHoursBuffer(hrs > 0 ? String(hrs) : "");
@@ -6722,16 +6710,12 @@ export function RoadTimesheet({
                                 <span className={`avatar-circle ${roleAccent(roleFor(id))}`}>{initials(employeeName(id))}</span>
                                 {employeeName(id)}
                               </span>
-                              <span className="cell-sub">{iconText(hrs > 0 ? `${hrs} год · ✏️` : "— · ✏️")}</span>
+                              <span className="cell-sub">{iconText(hrs > 0 ? `${fmtHours(hrs)} · ✏️` : "— · ✏️")}</span>
                             </button>
                           );
                         })}
                       </div>
-                      <div style={{ padding: "8px 16px" }}>
-                        <button className="chip" onClick={() => setShowManualHours(false)}>
-                          {iconText("✅")} Готово
-                        </button>
-                      </div>
+
                     </>
                   ))}
 
@@ -7086,11 +7070,11 @@ export function RoadTimesheet({
                     const worksFilled = p.works.filter((w) => w.volume && w.volume !== "?").length;
                     return (
                       <div key={p.objectId}>
-                        <button className="cell" onClick={() => setExpandedReturnPickupObjectId(expanded ? null : p.objectId)}>
+                        <button className="cell road-object-row" onClick={() => setExpandedReturnPickupObjectId(expanded ? null : p.objectId)}>
                           <span className="cell-title">
                             {expanded ? "▾" : "▸"} {iconText("📍")} {p.objectName}
                           </span>
-                          <span style={{ display: "flex", gap: 6 }}>
+                          <span className="road-row-meta" style={{ display: "flex", gap: 6 }}>
                             {peopleHere === 0 ? (
                               <span className="badge ok">{iconText("✅")} усі виїхали</span>
                             ) : (
@@ -7119,7 +7103,7 @@ export function RoadTimesheet({
                           </div>
                         )}
                         {(peopleHere > 0 || worksTotal > 0) && (
-                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "0 16px 10px" }}>
+                          <div className="road-return-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "0 16px 10px" }}>
                             {worksTotal > 0 && (
                               <button className="chip" onClick={() => openVolumesForObject(p.objectId, "RETURN_PICKUP")}>
                                 {iconText("📏")} Ввести обсяги{worksFilled < worksTotal ? ` (${worksTotal - worksFilled})` : ""}
@@ -7225,11 +7209,11 @@ export function RoadTimesheet({
                 return (
                   <div key={p.objectId}>
                     <div className="cell-row">
-                      <button className="cell" onClick={() => setExpandedReturnObjectId(expanded ? null : p.objectId)}>
+                      <button className="cell road-object-row" onClick={() => setExpandedReturnObjectId(expanded ? null : p.objectId)}>
                         <span className="cell-title">
                           {expanded ? "▾" : "▸"} {p.objectName}
                         </span>
-                        <span style={{ display: "flex", gap: 6 }}>
+                        <span className="road-row-meta" style={{ display: "flex", gap: 6 }}>
                           <span className={`badge ${p.here.length ? "warn" : "ok"}`}>{p.here.length ? `${p.here.length} тут` : "забрано"}</span>
                           {p.works.length > 0 && (
                             <span className={`badge ${unfilled === 0 ? "ok" : "warn"}`}>
@@ -7261,7 +7245,7 @@ export function RoadTimesheet({
                         {p.here.length > 0 && renderDepartureChoices(p, { allowBus: true, pauseForBus: false })}
                       </div>
                     )}
-                    <div style={{ display: "flex", gap: 8, padding: "0 16px 10px", flexWrap: "wrap" }}>
+                    <div className="road-return-actions" style={{ display: "flex", gap: 8, padding: "0 16px 10px", flexWrap: "wrap" }}>
                       {unfilled > 0 && (
                         <button className="chip" onClick={() => openVolumesForObject(p.objectId, "RETURN")}>
                           {iconText("🟡")} Ввести обсяги ({unfilled})
@@ -7572,16 +7556,16 @@ export function RoadTimesheet({
               return (
                 <div key={p.objectId}>
                   <div className="cell-row">
-                    <button className="cell" onClick={() => setExpandedReviewObjectId(expanded ? null : p.objectId)}>
+                    <button className="cell road-object-row" onClick={() => setExpandedReviewObjectId(expanded ? null : p.objectId)}>
                       <span className="cell-title">
                         {expanded ? "▾" : "▸"} {p.objectName}
                       </span>
-                      <span style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                      <span className="road-row-meta" style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
                         <span className="badge">{iconText("👤")} {peopleHere.length}</span>
                         <span className={`badge ${objectHours > 0 ? "" : "warn"}`}>{iconText("⏱")} {fmtHours(objectHours)}</span>
                         {p.works.length > 0 && (
                           <span className={`badge ${unfilled === 0 ? "ok" : "warn"}`}>
-                            {iconText(unfilled === 0 ? "✅ обсяги є" : `🟡 ${unfilled} без обсягу`)}
+                            <RoadIcon name="works" legacy="🛠" /> {p.works.length - unfilled}/{p.works.length}
                           </span>
                         )}
                       </span>
@@ -7635,7 +7619,7 @@ export function RoadTimesheet({
                             const c = coefFor(id);
                             const coefOpen = expandedCoefEmployeeId === `${p.objectId}::${id}`;
                             return (
-                              <div key={id} className="cell" style={{ cursor: "default", display: "block" }}>
+                              <div key={id} className="cell road-review-person" style={{ cursor: "default", display: "block" }}>
                                 <button
                                   className="cell"
                                   style={{ padding: 0, border: "none" }}
