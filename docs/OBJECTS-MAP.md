@@ -1,4 +1,4 @@
-# GreenHand — карта об’єктів (окрема гілка)
+# Ландшафтний острів — карта об’єктів (окрема гілка)
 No production deployment is authorized. Base: main at 9c4a3ad. Only feature branch wiring changes existing files; live dictionaries, trip flow, permissions, existing CSS and Google Sheets are unchanged.
 
 ## What works without a Google key
@@ -8,7 +8,7 @@ No production deployment is authorized. Base: main at 9c4a3ad. Only feature bran
 - Once a point is saved, Google Maps navigation link works without a Maps API key. It opens external Maps, not an in-app route calculation. Actual mileage stays in the current odometer workflow. No GPS tracking, no automatic distance write.
 
 ## Google Cloud setup (do tomorrow)
-1. Open https://console.cloud.google.com/google/maps-apis/overview in your chosen Cloud project (or create GreenHand Maps). Link billing, review quotas and set budget alerts (alerts are not a hard spending cap).
+1. Open https://console.cloud.google.com/google/maps-apis/overview in your chosen Cloud project (or create Landscape Island Maps). Link billing, review quotas and set budget alerts (alerts are not a hard spending cap).
 2. Enable **Maps JavaScript API**. Enable Geocoding API for address search. No Places API or Routes API required. See https://developers.google.com/maps/documentation/javascript/advanced-markers/start.
 3. Create a browser API key. Application restriction: Websites (HTTP referrers), initially `https://greenhand-test-test.up.railway.app/*` only if this domain is the actual isolated test service chosen for deployment. Do not allow wildcards for all hosts. API restriction: Maps JavaScript API and Geocoding API. For production, use a separate restricted key and the verified production hostname. Browser keys are intentionally visible to the browser; restrictions are essential, never use the service account key.
 4. Create a JavaScript map ID under Maps Management (vector or raster). For testing only, `DEMO_MAP_ID` is accepted. The map ID is required for Advanced Markers.

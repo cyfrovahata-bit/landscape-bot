@@ -1,4 +1,4 @@
-# GreenHand test environment
+# Ландшафтний острів — тестове середовище
 
 Railway project GreenHand-Test, environment test, independent PostgreSQL.
 The test branch is based on the exact deployed main source. The frontend,
