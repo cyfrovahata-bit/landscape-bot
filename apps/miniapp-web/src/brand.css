@@ -1,0 +1,105 @@
+/* Landscape Island visual identity. Keep semantic warning, danger, info
+   colors and existing control measurements/interaction rules unchanged. */
+:root[data-design="new"] {
+  --tg-bg: #f3f5ef;
+  --tg-secondary-bg: #fff;
+  --tg-text: #193128;
+  --tg-link: #245d42;
+  --tg-button: #06452e;
+  --tg-border: #d4dfd1;
+  --design-primary-top: #28694a;
+  --design-header: #e5eddf;
+  --design-surface: #fff;
+  --design-line: var(--tg-border);
+  --design-focus: #46742c;
+  --brand-accent: #83ad18;
+  --brand-accent-fill: #edf4d8;
+  --brand-accent-text: #4b6809;
+  --brand-timer: #06452e;
+}
+:root[data-design="new"][data-theme="dark"] {
+  --tg-bg: #13251c;
+  --tg-secondary-bg: #22362a;
+  --tg-text: #e9f0e8;
+  --tg-link: #b1dbb8;
+  --tg-button: #a9ddba;
+  --tg-border: #43594b;
+  --design-header: #293f30;
+  --design-surface: var(--tg-secondary-bg);
+  --design-primary-top: #c7e8ce;
+  --design-focus: #bbdc67;
+  --brand-accent: #b4d65b;
+  --brand-accent-fill: #344827;
+  --brand-accent-text: #d4e99d;
+  --brand-timer: #c5e699;
+}
+[data-design="new"] .menu-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+[data-design="new"] .menu-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('/brand-motif.svg') right bottom / auto 100% no-repeat;
+  opacity: .43;
+  pointer-events: none;
+}
+[data-design="new"] .menu-header h1 { max-width: 100%; }
+[data-design="new"] .menu-brand { letter-spacing: .035em; }
+[data-design="new"] .progress-track { background: var(--design-neutral-fill); }
+[data-design="new"] .progress-fill,
+[data-design="new"] .progress-fill.done { background: var(--brand-accent); }
+[data-design="new"] .calendar-grid > button[data-has-trips="true"]:not([aria-pressed="true"]) {
+  background: var(--brand-accent-fill);
+}
+[data-design="new"] .calendar-grid > button:not([aria-pressed="true"]) small {
+  background: var(--brand-accent-fill);
+  color: var(--brand-accent-text);
+  box-shadow: inset 0 0 0 1px var(--brand-accent);
+}
+[data-design="new"] :is(.drive-clock,.active-work-card) .timer-big { color: var(--brand-timer); }
+[data-design="new"] .brand-empty::before {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 34px;
+  margin: 0 auto 8px;
+  background: url('/brand-leaf.svg') center / contain no-repeat;
+}
+.brand-loading-logo { display: none; }
+[data-design="new"] .brand-loading-logo {
+  display: block;
+  width: min(180px, 72%);
+  height: auto;
+  margin: 0 auto 16px;
+  border-radius: 12px;
+}
+[data-design="new"] .brand-loading-track {
+  width: 84px; height: 4px; margin: 12px auto;
+  background: var(--design-neutral-fill); border-radius: 99px;
+  overflow: hidden;
+}
+[data-design="new"] .brand-loading-track::before {
+  content: ""; display: block; width: 48%; height: 100%;
+  border-radius: inherit; background: var(--brand-accent);
+  animation: brand-load 1.3s ease-in-out infinite alternate;
+}
+@keyframes brand-load { to { transform: translateX(105%); } }
+[data-design="new"] .toast {
+  background: #06452e; color: white;
+  border: 1px solid #83ad18;
+  box-shadow: 0 4px 16px #06452e28;
+}
+.brand-toast-mark { display: none; }
+[data-design="new"] .brand-toast-mark {
+  display: inline-block; width: 18px; height: 18px; margin-right: 6px;
+  vertical-align: -4px;
+  animation: brand-check .28s ease-out both;
+}
+@keyframes brand-check { from { opacity: 0; transform: scale(.75); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .brand-loading-track::before, .brand-toast-mark { animation: none !important; }
+}

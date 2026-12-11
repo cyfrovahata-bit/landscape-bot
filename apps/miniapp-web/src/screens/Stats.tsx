@@ -141,7 +141,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
         <>
           {tab === "objects" && (
             <>
-              {!data.byObject.length && <div className="empty-state">Немає даних за цей період</div>}
+              {!data.byObject.length && <div className="empty-state brand-empty">Немає даних за цей період</div>}
               {data.byObject.map((o) => {
                 const expanded = expandedId === o.objectId;
                 return (
@@ -209,7 +209,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
 
           {tab === "employees" && (
             <>
-              {!data.byEmployee.length && <div className="empty-state">Немає даних за цей період</div>}
+              {!data.byEmployee.length && <div className="empty-state brand-empty">Немає даних за цей період</div>}
               {data.byEmployee.map((e) => {
                 const expanded = expandedId === e.employeeId;
                 return (
@@ -265,7 +265,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
 
           {tab === "foremen" && (
             <>
-              {!data.byForeman.length && <div className="empty-state">Немає даних за цей період</div>}
+              {!data.byForeman.length && <div className="empty-state brand-empty">Немає даних за цей період</div>}
               {data.byForeman.map((f) => {
                 const expanded = expandedId === f.foremanTgId;
                 const pending = f.days - f.approvedDays;
@@ -341,7 +341,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
 
           {tab === "cars" && (
             <>
-              {!data.byCar.length && <div className="empty-state">Немає даних за цей період</div>}
+              {!data.byCar.length && <div className="empty-state brand-empty">Немає даних за цей період</div>}
               {data.byCar.map((c) => {
                 const expanded = expandedId === c.carId;
                 return (

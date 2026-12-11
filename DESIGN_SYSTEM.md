@@ -27,3 +27,13 @@ Use the shared RoadIcon outline collection and iconText for legacy UI labels; st
 
 ## Global rollout and rollback
 The persisted app feature `newDesign` defaults to true. Clients refresh it every 15 seconds and on resume; prior per-user local preferences no longer apply. Classic CSS stays in the bundle. Only admins can change this global setting; the normal menu hides it. Emergency access: open the admin menu and tap its heading five times in succession; the global design switch appears until the menu closes. Changing it never reloads or unmounts an active trip.
+
+### Landscape Island brand layer (test)
+The new-design palette uses forest green (#06452E), lime (#83AD18),
+sage and warm-white surfaces, with a matching dark palette in `brand.css`.
+The home header, startup identity check, empty lists, progress, saved toast,
+calendar trip markers, and destination pins carry the brand motif. The original
+logo is reserved for startup and the full avatar for the favicon. GPS location
+remains blue; semantic warnings/errors and all trip/payroll behavior are unchanged.
+The legacy-theme rollback remains available. Verify light/dark and map markers on
+a real phone before promoting this change to production.

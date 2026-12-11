@@ -1,3 +1,4 @@
+import { brandMarkerContent } from "./brandMarker";
 import { useEffect, useRef, useState } from "react";
 import { loadMaps, toLatLng, type MapInstance, type Maps } from "./google";
 import { hasPoint, type Coordinates, type MapConfig, type MapObject } from "./model";
@@ -37,7 +38,7 @@ export function MapCanvas({ config, objects, selected, draft, editing, onSelect,
     if (!ready || !maps || !map) return;
     const points = objects.filter(hasPoint);
     const markers = points.map(o => {
-      const marker = new maps.marker.AdvancedMarkerElement({ map, position: toLatLng(o), title: o.name, gmpClickable: true });
+      const marker = new maps.marker.AdvancedMarkerElement({ map, position: toLatLng(o), title: o.name, content: brandMarkerContent(), gmpClickable: true });
       const listener = () => callbacks.current.onSelect(o.id);
       marker.addEventListener("gmp-click", listener);
       return { marker, listener };
@@ -68,7 +69,7 @@ export function MapCanvas({ config, objects, selected, draft, editing, onSelect,
   useEffect(() => {
     const map = instance.current, maps = lib.current;
     if (!ready || !map || !maps || !editing) return;
-    const marker = draft ? new maps.marker.AdvancedMarkerElement({ map, position: toLatLng(draft), title: "Нова точка" }) : null;
+    const marker = draft ? new maps.marker.AdvancedMarkerElement({ map, position: toLatLng(draft), title: "Нова точка", content: brandMarkerContent(true) }) : null;
     const listener = map.addListener("click", e => {
       if (e.latLng) callbacks.current.onPoint({ latitude: e.latLng.lat(), longitude: e.latLng.lng() });
     });
