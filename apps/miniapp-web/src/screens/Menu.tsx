@@ -71,7 +71,7 @@ export function Menu({
   // Журнал дій теж адмінський: бригадиру він нічого не дає, а список чужих
   // натискань йому бачити нічого.
   const items = ITEMS.filter(
-    (item) => !["approval", "adminOverview", "actionLog"].includes(item.screen) || isAdmin,
+    (item) => item.screen !== "logistics" && (!["approval", "adminOverview", "actionLog"].includes(item.screen) || isAdmin),
   ).map((item) =>
     item.screen === "approval" ? { ...item, ready: true } : item,
   );
