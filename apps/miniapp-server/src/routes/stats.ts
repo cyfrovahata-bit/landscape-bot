@@ -1,3 +1,4 @@
+import { estimatedFuelLiters } from "../lib/fuelConsumption.js";
 import { adjustedStatsDay } from "./roadTimesheet.js";
 import { asyncRouter } from "../asyncRouter.js";
 import { db, schema } from "@landscape/core";
@@ -84,6 +85,7 @@ statsRouter.get("/range", async (req, res) => {
   const objectNameById = new Map(objectsDict.map((o) => [o.id, o.name]));
   const employeeNameById = new Map(employeesDict.map((e) => [e.id, e.name]));
   const carNameById = new Map(carsDict.map((c) => [c.id, c.name]));
+  const carFuelRateById = new Map(carsDict.map((c) => [c.id, c.fuelLitersPer100Km]));
   // Бригадир — це користувач із КОРИСТУВАЧІ (той, хто здав день), а не рядок
   // із ПРАЦІВНИКИ: у поїздці він фігурує як employeeId, а день підписує tgId.
   const foremanNameByTgId = new Map(usersDict.map((u) => [String(u.tgId), u.pib]));
@@ -347,7 +349,15 @@ statsRouter.get("/range", async (req, res) => {
       })
       .sort((a, b) => a.employeeName.localeCompare(b.employeeName)),
     byCar: [...carAggs.values()]
-      .map((c) => ({ ...c, totalKm: round2(c.totalKm), days: c.days.sort((a, b) => a.date.localeCompare(b.date)) }))
+      .map((c) => {
+        const rate = carFuelRateById.get(c.carId);
+        return {
+          ...c,
+          totalKm: round2(c.totalKm),
+          totalFuelLiters: estimatedFuelLiters(c.totalKm, rate),
+          days: c.days.sort((a, b) => a.date.localeCompare(b.date)).map(d => ({ ...d, fuelLiters: estimatedFuelLiters(d.km, rate) })),
+        };
+      })
       .sort((a, b) => a.carName.localeCompare(b.carName)),
     // Найбільший фонд першим -- це те, за чим цей зріз відкривають.
     byForeman: [...foremanAggs.values()]
