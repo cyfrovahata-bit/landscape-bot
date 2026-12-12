@@ -10,6 +10,7 @@ import { api, subscribeAuthFailure, type Me, type TripPlan } from "./lib/api";
 import { startAutomaticDraftRetry, retryAuthenticatedTripDrafts } from './lib/draftMirror';
 import { onAppResume } from './lib/resume';
 import { Menu, type Screen } from "./screens/Menu";
+import { Cars } from "./screens/Cars";
 import { Logistics } from "./screens/Logistics";
 import { Materials } from "./screens/Materials";
 import { Stats } from "./screens/Stats";
@@ -152,6 +153,7 @@ export default function App() {
         setCalendarPlanDate(date);
         setScreen("roadTimesheet");
       }} />}
+      {screen === "cars" && isAdmin && <Cars onBack={goMenu} />}
       {screen === "logistics" && <Logistics onBack={goMenu} onSaved={showSavedToast} />}
       {screen === "materials" && <Materials onBack={goMenu} onSaved={showSavedToast} />}
       {screen === "roadTimesheet" && (

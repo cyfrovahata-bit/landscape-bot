@@ -58,6 +58,7 @@ export const cars = pgTable("cars", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   plate: text("plate"),
+  fuelLitersPer100Km: real("fuel_liters_per_100_km"),
   active: boolean("active").notNull().default(true),
 });
 
