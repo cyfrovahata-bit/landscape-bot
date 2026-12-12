@@ -1,8 +1,9 @@
 import { asyncRouter } from "../asyncRouter.js";
-import { db, schema, sendTelegramMessage, config } from "@landscape/core";
+import { db, schema } from "@landscape/core";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { normRole } from "../authMiddleware.js";
+import { notifyTripPlan, planChanged } from "../lib/tripPlanNotifications.js";
 
 export const tripPlansRouter = asyncRouter();
 
@@ -133,23 +134,6 @@ tripPlansRouter.get("/foremen", async (req, res) => {
   });
 });
 
-/** Tells the foreman an admin filled in their next trip for them. */
-async function notifyAssignedForeman(foremanTgId: number, createdByName: string, body: ReturnType<typeof normalizeBody>) {
-  const [cars, employees] = await Promise.all([db.select().from(schema.cars), db.select().from(schema.employees)]);
-  const carName = cars.find((c) => c.id === body.carId)?.name ?? "—";
-  const employeeById = new Map(employees.map((e) => [e.id, e.name]));
-  const lines = [
-    "📋 *Вам заплановано наступний виїзд*",
-    `👤 Запланував: ${createdByName}`,
-    `🚙 Авто: ${carName}`,
-    `👥 Люди: ${body.employeeIds.map((id) => employeeById.get(id) ?? id).join(", ") || "—"}`,
-    `📍 Обʼєкти: ${body.objects.map((o) => o.objectName).join(", ") || "—"}`,
-  ];
-  if (body.note) lines.push(`📝 ${body.note}`);
-  const buttons = config.publicUrl ? [[{ text: "📋 Відкрити застосунок", webAppUrl: `${config.publicUrl}/?openPlans=1` }]] : undefined;
-  await sendTelegramMessage(foremanTgId, lines.join("\n"), { buttons });
-}
-
 /** POST /api/trip-plans — create. Admins may plan for someone else. */
 tripPlansRouter.post("/", async (req, res) => {
   const body = req.body as PlanBody;
@@ -186,7 +170,7 @@ tripPlansRouter.post("/", async (req, res) => {
   };
   await db.insert(schema.tripPlans).values(row);
 
-  if (assignedByAdmin) await notifyAssignedForeman(foremanTgId, req.user!.pib, data);
+  if (assignedByAdmin) await notifyTripPlan("assigned", row, req.user!.pib);
 
   res.json({ id: row.id, assignedByAdmin });
 });
@@ -234,24 +218,24 @@ tripPlansRouter.put("/:id", async (req, res) => {
   const foremanTgId = isAdmin && body.foremanTgId ? Number(body.foremanTgId) : Number(row.foremanTgId);
   const assignedByAdmin = isAdmin ? foremanTgId !== req.user!.tgId : row.assignedByAdmin;
 
-  await db
-    .update(schema.tripPlans)
-    .set({
+  const next = {
       foremanTgId: BigInt(foremanTgId),
       assignedByAdmin,
       carId: data.carId,
       employeeIds: JSON.stringify(data.employeeIds),
       objects: JSON.stringify(data.objects),
       note: body.note === undefined ? row.note : data.note,
-    ...schedule,
+      ...schedule,
       updatedAt: new Date(),
-    })
-    .where(eq(schema.tripPlans.id, req.params.id));
-
-  // Re-notify only when an admin points an existing plan at a new person --
-  // an admin tidying their own wording should not ping anybody.
-  if (assignedByAdmin && foremanTgId !== Number(row.foremanTgId)) {
-    await notifyAssignedForeman(foremanTgId, req.user!.pib, data);
+      ...(foremanTgId !== Number(row.foremanTgId) || schedule.plannedDate !== row.plannedDate ? { reminderAttemptedAt: null } : {}),
+  };
+  await db.update(schema.tripPlans).set(next).where(eq(schema.tripPlans.id, req.params.id));
+  if (isAdmin && row.status === "АКТИВНИЙ") {
+    const reassigned = foremanTgId !== Number(row.foremanTgId);
+    if (reassigned && Number(row.foremanTgId) !== req.user!.tgId) await notifyTripPlan("unassigned", row, req.user!.pib);
+    if (assignedByAdmin && (reassigned || planChanged(row, next))) {
+      await notifyTripPlan(reassigned ? "assigned" : "updated", { ...row, ...next }, req.user!.pib);
+    }
   }
   res.json({ ok: true });
 });
@@ -269,6 +253,7 @@ tripPlansRouter.delete("/:id", async (req, res) => {
     return;
   }
   await db.delete(schema.tripPlans).where(eq(schema.tripPlans.id, req.params.id));
+  if (req.user!.role === "ADMIN" && row.status === "АКТИВНИЙ" && Number(row.foremanTgId) !== req.user!.tgId) await notifyTripPlan("cancelled", row, req.user!.pib);
   res.json({ ok: true });
 });
 
