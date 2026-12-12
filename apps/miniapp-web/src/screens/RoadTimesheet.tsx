@@ -1,4 +1,5 @@
 import { TripMap, TripMapPreview } from "../features/trip-map/TripMap";
+import { WeatherPanel } from "../features/weather/WeatherPanel";
 import { iconText } from "../components/RoadIcon";
 import { CompactSelect } from "../components/CompactSelect";
 import { CarBrandIcon } from "../components/CarBrandIcon";
@@ -2349,6 +2350,7 @@ export function RoadTimesheet({
                 <div key={o.objectId} className="road-plan-site" style={{ marginTop: 10 }}>
                   <div className="hint road-plan-site-title" style={{ fontWeight: 600 }}>{o.objectName}</div>
                   <TripMapPreview objects={[o]} />
+                  {plan.plannedDate && <WeatherPanel objectId={o.objectId} date={plan.plannedDate} time={plan.plannedTime} preview />}
                   <ul className="bullets">
                     {o.works.length ? o.works.map((w) => <li key={w.workId}>{w.workName}</li>) : <li>без робіт</li>}
                   </ul>
@@ -4260,6 +4262,11 @@ export function RoadTimesheet({
               )}
             </button>
           </div>
+          {planEditing && plannedDate && plans.length > 0 && (
+            <div className="weather-planning">
+              {plans.map((p) => <WeatherPanel key={p.objectId} objectId={p.objectId} objectName={p.objectName} date={plannedDate} time={plannedTime} auto={plans.length === 1} />)}
+            </div>
+          )}
           {/* Escape hatch from the live, step-by-step day above: a day that's
               already been worked can't be re-lived with timers, so it gets a
               flat form where hours are typed in instead of measured. Not while
@@ -5279,6 +5286,7 @@ export function RoadTimesheet({
           {driveHeadingTo && (
             <div className="hint drive-destination">Прямуємо до <RoadIcon name="pin" legacy="📍" /> {driveHeadingTo.objectName}</div>
           )}
+          {driveHeadingTo && <WeatherPanel key={driveHeadingTo.objectId} objectId={driveHeadingTo.objectId} objectName={driveHeadingTo.objectName} date={todayISO()} preview />}
           {/* Дві дії поїздки -- обидві рідкісні, тож маленькі, приглушені й
               під пунктом призначення, а не окремою секцією над маршрутом,
               де вони важили більше за сам маршрут. */}
@@ -5654,6 +5662,7 @@ export function RoadTimesheet({
                   </div>
                 )}
 
+                <WeatherPanel key={plan.objectId} objectId={plan.objectId} date={todayISO()} preview />
                 {shiftOpen ? (
                   <div className="active-work-card">
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>

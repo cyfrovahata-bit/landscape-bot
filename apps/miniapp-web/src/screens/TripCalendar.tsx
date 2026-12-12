@@ -1,3 +1,4 @@
+import { WeatherPanel } from "../features/weather/WeatherPanel";
 import { TripMapPreview } from "../features/trip-map/TripMap";
 import { CompactSelect } from "../components/CompactSelect";
 import { useEffect, useRef, useState } from "react";
@@ -140,7 +141,8 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
 
   function renderPlan(plan: TripPlan) {
     return (
-      <details key={plan.id} className="calendar-trip design-surface">
+      <div key={plan.id} className="calendar-weather-plan">
+      <details className="calendar-trip design-surface">
         <summary>
           <span><strong>{plan.objects.map((object) => object.objectName).join(", ") || plan.carName || "Виїзд"}</strong>
             <span className="hint">{plan.foremanName}</span></span>
@@ -165,6 +167,8 @@ export function TripCalendar({ initialDate, onBack, isAdmin, onPlan }: {
           )}
         </div>
       </details>
+      {plan.plannedDate && plan.plannedDate >= todayISO() && plan.objects.map(object => <WeatherPanel key={object.objectId} objectId={object.objectId} objectName={object.objectName} date={plan.plannedDate!} time={plan.plannedTime} preview />)}
+      </div>
     );
   }
 
