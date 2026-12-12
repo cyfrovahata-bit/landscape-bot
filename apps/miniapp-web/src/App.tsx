@@ -135,7 +135,7 @@ export default function App() {
         accessory={isAdmin && screen === "menu" ? (
           <AdminMenu backdatedEntryEnabled={backdatedEntryEnabled}
             onBackdatedChange={setBackdatedEntryEnabled} newDesign={newDesignEnabled} onDesignChange={setNewDesignEnabled}
-            onCalendar={() => setScreen("calendar")} onMap={() => setScreen("objectsMap")} />
+            onCalendar={() => setScreen("calendar")} onMap={() => setScreen("objectsMap")} onCars={() => setScreen("cars")} />
         ) : undefined}
       />
       <SyncStatusPill />

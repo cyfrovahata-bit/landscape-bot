@@ -24,7 +24,6 @@ const ITEMS: { screen: Screen; icon: string; title: string; ready: boolean; acce
   { screen: "logistics", icon: "🚚", title: "Логістика", ready: true, accent: "blue" },
   { screen: "roadTimesheet", icon: "🚗", title: "Дорожній табель", ready: true, accent: "green" },
   { screen: "materials", icon: "🧱", title: "Матеріали", ready: true, accent: "orange" },
-  { screen: "cars", icon: "🚙", title: "Автомобілі", ready: true, accent: "teal" },
   { screen: "stats", icon: "📊", title: "Статистика", ready: true, accent: "purple" },
   { screen: "tools", icon: "🧰", title: "Інструменти", ready: false, accent: "teal" },
   { screen: "approval", icon: "✅", title: "Затвердження", ready: false, accent: "gray" },
@@ -35,7 +34,6 @@ const ITEMS: { screen: Screen; icon: string; title: string; ready: boolean; acce
 ];
 
 const MENU_ICON_PATHS: Partial<Record<Screen, string>> = {
-  cars: "M5 17h14v-6l-2-5H7l-2 5v6Zm0-6h14M7 17v2m10-2v2M7 14h2m6 0h2",
   logistics: "M3 16V5h12v11M15 8h4l2 3v5h-2M3 16h2m4 0h6m4 0a2 2 0 1 0-4 0 2 2 0 0 0 4 0Zm-10 0a2 2 0 1 0-4 0 2 2 0 0 0 4 0Z",
   roadTimesheet: "M8 5H5v16h14V5h-3M8 3h8v4H8zM8 12h8m-8 4h8",
   materials: "m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5",
@@ -74,7 +72,7 @@ export function Menu({
   // Журнал дій теж адмінський: бригадиру він нічого не дає, а список чужих
   // натискань йому бачити нічого.
   const items = ITEMS.filter(
-    (item) => !["logistics", "tools"].includes(item.screen) && (!["cars", "approval", "adminOverview", "actionLog"].includes(item.screen) || isAdmin),
+    (item) => !["logistics", "tools"].includes(item.screen) && (!["approval", "adminOverview", "actionLog"].includes(item.screen) || isAdmin),
   ).map((item) =>
     item.screen === "approval" ? { ...item, ready: true } : item,
   );
