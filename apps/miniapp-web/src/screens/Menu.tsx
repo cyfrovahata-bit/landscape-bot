@@ -8,6 +8,7 @@ export type Screen =
   | "calendar"
   | "objectsMap"
   | "cars"
+  | "additionalMileage"
   | "logistics"
   | "roadTimesheet"
   | "roadTimesheetRetro"

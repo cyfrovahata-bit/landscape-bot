@@ -20,7 +20,7 @@ type EmployeeStat = {
   roadAllowance: number;
   objects: EmpObjectStat[];
 };
-type CarDayStat = { date: string; km: number; fuelLiters: number | null; tripClass: string; riderNames: string[]; objectNames: string[] };
+type CarDayStat = { date: string; km: number; additional?: boolean; fuelLiters: number | null; tripClass: string; riderNames: string[]; objectNames: string[] };
 type CarStat = { carId: string; carName: string; totalKm: number; totalFuelLiters: number | null; days: CarDayStat[] };
 type ForemanDayStat = { date: string; km: number; fund: number; crewCount: number; objectNames: string[]; approved: boolean; paymentMode?: string };
 type ForemanStat = {
@@ -369,13 +369,15 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                                   <span className="approval-nums">
                                     <span className="badge badge-sm">{d.km} км</span>
                                     <span className="badge badge-sm">{fmtFuel(d.fuelLiters)}</span>
-                                    <span className="badge badge-sm">клас {d.tripClass || "—"}</span>
+                                    {!d.additional && <span className="badge badge-sm">клас {d.tripClass || "—"}</span>}
                                   </span>
                                 </div>
-                                <div className="hint" style={{ marginTop: 2 }}>
-                                  <RoadIcon name="person" legacy="👥" /> {d.riderNames.join(", ") || "—"}
-                                </div>
-                                <div className="hint"><RoadIcon name="pin" legacy="📍" /> {d.objectNames.join(", ") || "—"}</div>
+                                {d.additional ? <div className="hint">Додатковий пробіг</div> : <>
+                                  <div className="hint" style={{ marginTop: 2 }}>
+                                    <RoadIcon name="person" legacy="👥" /> {d.riderNames.join(", ") || "—"}
+                                  </div>
+                                  <div className="hint"><RoadIcon name="pin" legacy="📍" /> {d.objectNames.join(", ") || "—"}</div>
+                                </>}
                               </div>
                             ))}
                           </div>
