@@ -10,6 +10,7 @@ import { api, subscribeAuthFailure, type Me, type TripPlan } from "./lib/api";
 import { startAutomaticDraftRetry, retryAuthenticatedTripDrafts } from './lib/draftMirror';
 import { onAppResume } from './lib/resume';
 import { Menu, type Screen } from "./screens/Menu";
+import { AdditionalMileage } from "./screens/AdditionalMileage";
 import { Cars } from "./screens/Cars";
 import { Logistics } from "./screens/Logistics";
 import { Materials } from "./screens/Materials";
@@ -135,7 +136,7 @@ export default function App() {
         accessory={isAdmin && screen === "menu" ? (
           <AdminMenu backdatedEntryEnabled={backdatedEntryEnabled}
             onBackdatedChange={setBackdatedEntryEnabled} newDesign={newDesignEnabled} onDesignChange={setNewDesignEnabled}
-            onCalendar={() => setScreen("calendar")} onMap={() => setScreen("objectsMap")} onCars={() => setScreen("cars")} />
+            onCalendar={() => setScreen("calendar")} onMap={() => setScreen("objectsMap")} onCars={() => setScreen("cars")} onMileage={() => setScreen("additionalMileage")} />
         ) : undefined}
       />
       <SyncStatusPill />
@@ -153,6 +154,7 @@ export default function App() {
         setCalendarPlanDate(date);
         setScreen("roadTimesheet");
       }} />}
+      {screen === "additionalMileage" && isAdmin && <AdditionalMileage onBack={goMenu} />}
       {screen === "cars" && isAdmin && <Cars onBack={goMenu} />}
       {screen === "logistics" && <Logistics onBack={goMenu} onSaved={showSavedToast} />}
       {screen === "materials" && <Materials onBack={goMenu} onSaved={showSavedToast} />}

@@ -48,7 +48,7 @@ statsRouter.get("/range", async (req, res) => {
   const isAdmin = req.user!.role === "ADMIN";
   const foremanTgId = BigInt(req.user!.tgId);
 
-  const [eventRows, reportRows, odoRows, timesheetRows, worksDict, objectsDict, employeesDict, carsDict, usersDict] = await Promise.all([
+  const [eventRows, reportRows, odoRows, timesheetRows, worksDict, objectsDict, employeesDict, carsDict, usersDict, extraMileage] = await Promise.all([
     db
       .select()
       .from(schema.events)
@@ -79,6 +79,7 @@ statsRouter.get("/range", async (req, res) => {
     db.select().from(schema.employees),
     db.select().from(schema.cars),
     db.select().from(schema.users),
+    isAdmin ? db.select().from(schema.additionalMileage).where(and(gte(schema.additionalMileage.date, from), lte(schema.additionalMileage.date, to))) : Promise.resolve([]),
   ]);
 
   const workUnitById = new Map(worksDict.map((w) => [w.id, w.unit ?? ""]));
@@ -299,7 +300,7 @@ statsRouter.get("/range", async (req, res) => {
     carId: string;
     carName: string;
     totalKm: number;
-    days: Array<{ date: string; km: number; tripClass: string; riderNames: string[]; objectNames: string[] }>;
+    days: Array<{ date: string; km: number; tripClass: string; riderNames: string[]; objectNames: string[]; additional?: boolean }>;
   };
   const carAggs = new Map<string, CarAgg>();
   for (const e of parsedEvents) {
@@ -315,6 +316,14 @@ statsRouter.get("/range", async (req, res) => {
       objectNames: (e.objects ?? []).map((o) => o.objectName),
     });
     carAggs.set(e.carId, agg);
+  }
+
+  for (const entry of extraMileage) {
+    const agg = carAggs.get(entry.carId) ?? { carId: entry.carId, carName: carNameById.get(entry.carId) ?? entry.carId, totalKm: 0, days: [] };
+    const km = entry.kmHundredths / 100;
+    agg.totalKm += km;
+    agg.days.push({ date: entry.date, km, tripClass: "", riderNames: [], objectNames: [], additional: true });
+    carAggs.set(entry.carId, agg);
   }
 
   res.json({

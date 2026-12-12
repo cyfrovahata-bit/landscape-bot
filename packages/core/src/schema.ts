@@ -62,6 +62,16 @@ export const cars = pgTable("cars", {
   active: boolean("active").notNull().default(true),
 });
 
+// Administrator-entered distance outside a road-timesheet trip.
+export const additionalMileage = pgTable("additional_mileage", {
+  id: text("id").primaryKey(),
+  carId: text("car_id").notNull().references(() => cars.id),
+  date: text("date").notNull(),
+  kmHundredths: integer("km_hundredths").notNull(),
+  createdBy: bigint("created_by", { mode: "bigint" }).notNull(),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+}, t => [index("additional_mileage_date_idx").on(t.date)]);
+
 export const logisticDirections = pgTable("logistic_directions", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
