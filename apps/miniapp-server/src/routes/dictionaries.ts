@@ -20,7 +20,7 @@ dictionariesRouter.get("/works", async (_req, res) => {
 });
 
 dictionariesRouter.get("/cars", async (_req, res) => {
-  const rows = await db.select().from(schema.cars).where(eq(schema.cars.active, true));
+  const rows = await db.select({ id: schema.cars.id, name: schema.cars.name, plate: schema.cars.plate, active: schema.cars.active }).from(schema.cars).where(eq(schema.cars.active, true));
   res.json(rows);
 });
 
