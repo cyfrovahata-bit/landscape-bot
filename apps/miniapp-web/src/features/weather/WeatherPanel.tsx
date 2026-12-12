@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { todayISO } from "../../lib/date";
 import { RoadIcon } from "../../components/RoadIcon";
@@ -25,23 +25,29 @@ function WeatherIcon({ type }: {type:string}) {
 export function WeatherPanel({ objectId, objectName, date, time, auto = false, preview = false }: {objectId:string; objectName?:string; date:string; time?:string|null; auto?:boolean; preview?:boolean}) {
   const [expanded,setExpanded] = useState(auto);
   const [attempt,setAttempt] = useState(0);
-  const [state,setState] = useState<{key:string;data:Forecast}|null>(null);
+  const [state,setState] = useState<{key:string;data:Forecast;loadedAt:number}|null>(null);
+  const hoursRef = useRef<HTMLDivElement>(null);
   const key = objectId + "|" + date + "|" + attempt;
   const data = state?.key === key ? state.data : null;
   useEffect(()=>{
     if ((!expanded && !preview) || !objectId || !date) return;
     let active=true;
     const load=()=>api.get<Forecast>("/api/weather/"+encodeURIComponent(objectId)+"?date="+encodeURIComponent(date))
-      .then(data=>{if(active)setState({key,data});})
-      .catch(()=>{if(active)setState({key,data:{status:"unavailable",hours:[]}});});
-    if (state?.key !== key) void load();
+      .then(data=>{if(active)setState({key,data,loadedAt:Date.now()});})
+      .catch(()=>{if(active)setState({key,data:{status:"unavailable",hours:[]},loadedAt:Date.now()});});
+    if (state?.key !== key || Date.now() - state.loadedAt > 30*60*1000) void load();
     // Refresh only while this forecast is visible; never poll closed cards.
     const timer=window.setInterval(()=>{if(expanded && document.visibilityState==="visible")void load();},30*60*1000);
     return ()=>{active=false; window.clearInterval(timer);};
   },[expanded,preview,objectId,date,key]);
-  if (!objectId) return null;
   const hours=data?.hours ?? [];
   const currentHour=(time ? hours.find(h=>h.time===time.slice(0,2)+":00") : hours[0]);
+  useEffect(() => {
+    const rail = hoursRef.current;
+    const selected = rail?.querySelector<HTMLElement>(".weather-highlight");
+    if (rail && selected && expanded) rail.scrollLeft += selected.getBoundingClientRect().left - rail.getBoundingClientRect().left - (rail.clientWidth - selected.clientWidth)/2;
+  }, [expanded, currentHour?.instant]);
+  if (!objectId) return null;
   return <div className="weather-panel design-surface">
     <button type="button" className="weather-toggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
       <WeatherIcon type={currentHour?.type??""}/>
@@ -58,7 +64,7 @@ export function WeatherPanel({ objectId, objectName, date, time, auto = false, p
         <div className="weather-meta hint">{date.split("-").reverse().join(".")} · час Києва · прогноз</div>
         {currentHour&&<div className="weather-summary"><strong>{currentHour.time} · {currentHour.condition || "Прогноз"}</strong><span>Відчувається {metric(currentHour.feelsLike,"°")}</span><span>Вітер {metric(currentHour.wind," км/год")}</span><span>Пориви {metric(currentHour.gust," км/год")}</span><span>Опади {metric(currentHour.rainProbability,"%")}</span><span>Вологість {metric(currentHour.humidity,"%")}</span></div>}
         {time && !currentHour && <span className="hint">На обраний час прогнозу вже немає або ще немає.</span>}
-        <div className="weather-hours" tabIndex={0} aria-label="Погодинний прогноз, горизонтальне прокручування">
+        <div ref={hoursRef} className="weather-hours" tabIndex={0} aria-label="Погодинний прогноз, горизонтальне прокручування">
           {hours.map(h=><div key={h.instant} className={`weather-hour ${h===currentHour?"weather-highlight":""}`}>
             <time>{h.time}</time><span title={h.condition} aria-label={h.condition}><WeatherIcon type={h.type}/></span><strong>{metric(h.temperature,"°")}</strong><span>Опади {metric(h.rainProbability,"%")}</span><span>{metric(h.wind," км/год")}</span><span>{h.precipitation==null?"—":h.precipitation.toFixed(1)+" мм"}</span>
           </div>)}

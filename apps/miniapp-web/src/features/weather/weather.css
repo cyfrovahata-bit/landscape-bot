@@ -21,7 +21,9 @@
 .weather-hour.weather-highlight { background:var(--brand-accent-fill,var(--design-header)); border-color:var(--design-focus,var(--tg-link)); }
 .weather-credit { font-size:11px; line-height:1.4; padding:0 10px 6px; color:var(--tg-text); }
 .weather-body .weather-credit { padding:0; }
-.weather-planning { margin:8px 0; }
+.weather-planning { margin:8px 12px; }
 .calendar-weather-plan > .calendar-trip { margin-bottom:0; }
 .calendar-weather-plan > .weather-panel { margin:4px 0 8px; }
 @media(max-width:360px) { .weather-brief { white-space:normal; } .weather-toggle { gap:5px; } }
+
+.road-flow > .weather-panel { margin-inline:12px; }
