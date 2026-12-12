@@ -27,6 +27,7 @@ import { logisticsRouter } from "./routes/logistics.js";
 import { materialsRouter } from "./routes/materials.js";
 import { statsRouter } from "./routes/stats.js";
 import { roadTimesheetRouter } from "./routes/roadTimesheet.js";
+import { startTripPlanReminders } from "./lib/tripPlanNotifications.js";
 import { tripPlansRouter } from "./routes/tripPlans.js";
 import { telemetryRouter } from "./routes/telemetry.js";
 import { tripDraftsRouter } from "./routes/tripDrafts.js";
@@ -516,6 +517,7 @@ async function main() {
     console.log(`[miniapp-server] listening on :${port}`);
   });
 
+  startTripPlanReminders();
   if (!config.isTestEnvironment) {
     startSyncLoop(config.syncIntervalMs);
     await setupTelegramWebhook();

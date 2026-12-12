@@ -169,6 +169,13 @@
       "when": 1796960000000,
       "tag": "0023_object_location_details",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797066000000,
+      "tag": "0024_trip_plan_reminder",
+      "breakpoints": true
     }
   ]
 }
