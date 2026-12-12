@@ -20,8 +20,8 @@ type EmployeeStat = {
   roadAllowance: number;
   objects: EmpObjectStat[];
 };
-type CarDayStat = { date: string; km: number; tripClass: string; riderNames: string[]; objectNames: string[] };
-type CarStat = { carId: string; carName: string; totalKm: number; days: CarDayStat[] };
+type CarDayStat = { date: string; km: number; fuelLiters: number | null; tripClass: string; riderNames: string[]; objectNames: string[] };
+type CarStat = { carId: string; carName: string; totalKm: number; totalFuelLiters: number | null; days: CarDayStat[] };
 type ForemanDayStat = { date: string; km: number; fund: number; crewCount: number; objectNames: string[]; approved: boolean; paymentMode?: string };
 type ForemanStat = {
   foremanTgId: string;
@@ -44,6 +44,8 @@ type StatsRangeResponse = {
   byCar: CarStat[];
   byForeman: ForemanStat[];
 };
+
+function fmtFuel(value: number | null | undefined) { return value == null ? "— л" : new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 2 }).format(value) + " л"; }
 
 // «Бригадири» має сенс лише адміну: бригадиру запит і так повертає тільки
 // його власні дані, тож вкладка показувала б один рядок про нього самого.
@@ -350,7 +352,10 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                       <span className="cell-title">
                         {expanded ? "▾" : "▸"} {c.carName}
                       </span>
-                      <span className="badge">{c.totalKm} км</span>
+                      <span className="approval-nums">
+                        <span className="badge">{c.totalKm} км</span>
+                        <span className="badge" title={c.totalFuelLiters == null ? "Норму витрати не задано" : "Розрахункова витрата пального"}>{fmtFuel(c.totalFuelLiters)}</span>
+                      </span>
                     </button>
                     {expanded && (
                       <div className="design-card-detail">
@@ -363,6 +368,7 @@ export function Stats({ onBack, isAdmin }: { onBack: () => void; isAdmin?: boole
                                   <span className="approval-row-name wrap">{d.date}</span>
                                   <span className="approval-nums">
                                     <span className="badge badge-sm">{d.km} км</span>
+                                    <span className="badge badge-sm">{fmtFuel(d.fuelLiters)}</span>
                                     <span className="badge badge-sm">клас {d.tripClass || "—"}</span>
                                   </span>
                                 </div>
