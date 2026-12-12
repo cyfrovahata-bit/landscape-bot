@@ -1,0 +1,27 @@
+.weather-panel { min-width:0; max-width:100%; border:1px solid var(--design-line,var(--tg-border)); border-radius:var(--design-action-radius,12px); margin:6px 0; overflow:hidden; }
+.weather-toggle { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:8px 10px; background:transparent; color:inherit; border:0; text-align:left; font:inherit; cursor:pointer; }
+.weather-title { flex:1; min-width:0; font-weight:600; overflow-wrap:anywhere; }
+.weather-title small { display:block; font-weight:400; font-size:12px; }
+.weather-icon { width:22px; height:22px; flex:none; vertical-align:middle; }
+.weather-body { display:grid; gap:6px; padding:0 10px 8px; min-width:0; }
+.weather-body .hint { margin:0; padding:0; font-size:12px; text-align:left; }
+.weather-summary { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; }
+.weather-summary strong { flex-basis:100%; font-size:14px; }
+.weather-hours { display:flex; gap:4px; overflow-x:auto; max-width:100%; min-width:0; padding:2px 0 5px; }
+.weather-hour { display:grid; gap:3px; flex:0 0 82px; justify-items:center; padding:6px 3px; border:1px solid var(--design-line,var(--tg-border)); border-radius:8px; font-size:11px; white-space:nowrap; }
+.weather-hour strong { font-size:17px; }
+.weather-hour.weather-highlight { border-width:2px; padding:5px 2px; }
+.weather-footer { display:flex; justify-content:space-between; gap:8px; }
+.weather-footer span:last-child { font-weight:600; font-size:12px; }
+
+.weather-panel { background:var(--design-surface,var(--tg-secondary-bg)); }
+.weather-toggle .weather-icon { color:var(--tg-link); }
+.weather-temp { font-size:17px; font-variant-numeric:tabular-nums; color:var(--tg-text); }
+.weather-brief { font-size:12px; color:var(--tg-hint); white-space:nowrap; }
+.weather-hour.weather-highlight { background:var(--brand-accent-fill,var(--design-header)); border-color:var(--design-focus,var(--tg-link)); }
+.weather-credit { font-size:11px; line-height:1.4; padding:0 10px 6px; color:var(--tg-text); }
+.weather-body .weather-credit { padding:0; }
+.weather-planning { margin:8px 0; }
+.calendar-weather-plan > .calendar-trip { margin-bottom:0; }
+.calendar-weather-plan > .weather-panel { margin:4px 0 8px; }
+@media(max-width:360px) { .weather-brief { white-space:normal; } .weather-toggle { gap:5px; } }

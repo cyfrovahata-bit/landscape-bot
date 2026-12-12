@@ -1,3 +1,5 @@
+import { WeatherPanel } from "../weather/WeatherPanel";
+import { todayISO } from "../../lib/date";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { confirmDialog, useTelegramBackButton } from "../../lib/telegram";
@@ -117,6 +119,7 @@ export function ObjectsMap({ onBack }: {onBack: () => void}) {
               {hasPoint(o) && <><span className="hint">Координати</span><span>{o.latitude.toFixed(6)}, {o.longitude.toFixed(6)}</span></>}
               {o.notes && <><span className="hint">Примітки</span><span>{o.notes}</span></>}
             </div>
+            {hasPoint(o) && <WeatherPanel key={o.id} objectId={o.id} date={todayISO()} preview />}
             <div className="objects-map-actions">
               {hasPoint(o) && <button className="chip design-action selected" disabled={!data.config} onClick={()=>showPoint(o.id)}><RoadIcon name="pin" legacy="📍"/> Показати на карті</button>}
               {hasPoint(o) && <a className="chip design-action" href={directionsUrl(o)} target="_blank" rel="noopener noreferrer"><RoadIcon name="car" legacy="🚗"/> Маршрут</a>}
