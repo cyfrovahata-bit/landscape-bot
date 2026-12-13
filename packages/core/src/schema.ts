@@ -262,6 +262,20 @@ export const closures = pgTable(
   ],
 );
 
+export const materialRequests = pgTable("material_requests", {
+  id: text("id").primaryKey(),
+  foremanTgId: bigint("foreman_tg_id", { mode: "bigint" }).notNull(),
+  foremanName: text("foreman_name").notNull(),
+  status: text("status").notNull().default("SENT"),
+  items: text("items").notNull(),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  preparedAt: timestamp("prepared_at", { mode: "date" }),
+  preparedBy: text("prepared_by"),
+  completedAt: timestamp("completed_at", { mode: "date" }),
+  completedBy: text("completed_by"),
+  sheetStatus: text("sheet_status"),
+}, t => [index("material_requests_foreman_idx").on(t.foremanTgId), index("material_requests_status_idx").on(t.status)]);
+
 export const materialMoves = pgTable(
   "material_moves",
   {

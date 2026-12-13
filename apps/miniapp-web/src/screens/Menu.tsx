@@ -13,6 +13,7 @@ export type Screen =
   | "roadTimesheet"
   | "roadTimesheetRetro"
   | "materials"
+  | "materialRequests"
   | "stats"
   | "tools"
   | "approval"

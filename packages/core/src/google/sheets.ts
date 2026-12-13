@@ -378,3 +378,21 @@ export async function appendAccountingValues(sheetName: string, rows: any[][], s
     }),
   );
 }
+
+/** Dedicated raw-value writer for new journals; preserves identifiers and text. */
+export async function updateRawJournalRow(sheetName: string, row: number, values: (string|number)[]) {
+  const sheets = getSheetsClient();
+  const meta = await withSheetsRetry("journal metadata", () => sheets.spreadsheets.get({
+    spreadsheetId: config.sheetId, fields: "sheets.properties(sheetId,title,gridProperties(rowCount))",
+  }));
+  const props = meta.data.sheets?.find(s => s.properties?.title === sheetName)?.properties;
+  if (props?.sheetId == null || props.gridProperties?.rowCount == null) throw Error("Journal sheet not found");
+  if (row > props.gridProperties.rowCount) await withSheetsRetry("journal expand", () => sheets.spreadsheets.batchUpdate({
+    spreadsheetId: config.sheetId,
+    requestBody: {requests:[{updateSheetProperties:{properties:{sheetId:props.sheetId,gridProperties:{rowCount:row+100}},fields:"gridProperties.rowCount"}}]},
+  }));
+  const range = `${sheetRef(sheetName)}!A${row}:${colToA1(values.length-1)}${row}`;
+  await withSheetsRetry("journal row update",()=>sheets.spreadsheets.values.update({
+    spreadsheetId:config.sheetId,range,valueInputOption:"RAW",requestBody:{values:[values]},
+  }));
+}
