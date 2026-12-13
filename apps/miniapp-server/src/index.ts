@@ -25,6 +25,8 @@ import { additionalMileageRouter } from "./routes/additionalMileage.js";
 import { adminCarsRouter } from "./routes/adminCars.js";
 import { dictionariesRouter } from "./routes/dictionaries.js";
 import { logisticsRouter } from "./routes/logistics.js";
+import { materialRequestsRouter } from "./routes/materialRequests.js";
+import { startMaterialRequestExport } from "./lib/materialRequestExport.js";
 import { materialsRouter } from "./routes/materials.js";
 import { statsRouter } from "./routes/stats.js";
 import { roadTimesheetRouter } from "./routes/roadTimesheet.js";
@@ -430,6 +432,7 @@ apiRouter.use("/objects-map", objectsMapRouter);
 apiRouter.use("/weather", weatherRouter);
 apiRouter.use("/logistics", logisticsRouter);
 apiRouter.use("/materials", materialsRouter);
+apiRouter.use("/material-requests", materialRequestsRouter);
 apiRouter.use("/stats", statsRouter);
 apiRouter.use("/road-timesheet", roadTimesheetRouter);
 apiRouter.use("/trip-plans", tripPlansRouter);
@@ -515,6 +518,7 @@ async function main() {
   });
 
   startTripPlanReminders();
+  startMaterialRequestExport();
   startSyncLoop(config.syncIntervalMs);
   await setupTelegramWebhook();
 }

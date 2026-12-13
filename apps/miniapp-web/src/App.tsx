@@ -13,6 +13,7 @@ import { Menu, type Screen } from "./screens/Menu";
 import { AdditionalMileage } from "./screens/AdditionalMileage";
 import { Cars } from "./screens/Cars";
 import { Logistics } from "./screens/Logistics";
+import { MaterialRequests } from "./screens/MaterialRequests";
 import { Materials } from "./screens/Materials";
 import { Stats } from "./screens/Stats";
 import { AdminOverview } from "./screens/AdminOverview";
@@ -42,6 +43,7 @@ export default function App() {
   const { backdatedEntryEnabled, refreshFeatures, setBackdatedEntryEnabled, newDesignEnabled, setNewDesignEnabled } = useAppFeatures();
   const [calendarEditPlan, setCalendarEditPlan] = useState<TripPlan | null>(null);
   const [calendarPlanDate, setCalendarPlanDate] = useState<string | null>(null);
+  const [materialRequestMode,setMaterialRequestMode]=useState<"create"|"list">("list");
   const [screen, setScreen] = useState<Screen>("menu");
   const [toast, setToast] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
@@ -97,6 +99,8 @@ export default function App() {
         if (deepLink && m.role === "ADMIN") {
           setApprovalFocus(deepLink);
           setScreen("approval");
+        } else if (new URLSearchParams(window.location.search).get("openMaterialRequests")) {
+          setScreen("materialRequests");
         } else if (new URLSearchParams(window.location.search).get("openPlans")) {
           // From the "вам заплановано виїзд" notification: land on the road
           // timesheet index, where the planned trips are listed.
@@ -157,7 +161,8 @@ export default function App() {
       {screen === "additionalMileage" && isAdmin && <AdditionalMileage onBack={goMenu} />}
       {screen === "cars" && isAdmin && <Cars onBack={goMenu} />}
       {screen === "logistics" && <Logistics onBack={goMenu} onSaved={showSavedToast} />}
-      {screen === "materials" && <Materials onBack={goMenu} onSaved={showSavedToast} />}
+      {screen === "materialRequests" && <MaterialRequests mode={materialRequestMode} onBack={()=>setScreen("materials")} />}
+      {screen === "materials" && <Materials onBack={goMenu} onSaved={showSavedToast} onRequests={mode=>{setMaterialRequestMode(mode);setScreen("materialRequests");}} />}
       {screen === "roadTimesheet" && (
         <RoadTimesheet
           onBack={calendarPlanDate ? () => setScreen("calendar") : goMenu}

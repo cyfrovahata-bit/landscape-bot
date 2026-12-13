@@ -18,7 +18,8 @@ const MOVE_TYPES: { value: MoveType; label: string; icon: string }[] = [
 type Item = { materialId: string; materialName: string; unit: string; qty: number };
 type Stage = "type" | "object" | "materials" | "review";
 
-export function Materials({ onBack, onSaved }: { onBack: () => void; onSaved: () => void }) {
+export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void; onSaved: () => void; onRequests: (mode:"create"|"list")=>void }) {
+  const [isWarehouse,setIsWarehouse]=useState<boolean|null>(null);
   const [objects, setObjects] = useState<WorkObject[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [objectId, setObjectId] = useState("");
@@ -33,6 +34,7 @@ export function Materials({ onBack, onSaved }: { onBack: () => void; onSaved: ()
   const [history, setHistory] = useState<Stage[]>([]);
 
   useEffect(() => {
+    api.get<{isWarehouse:boolean}>("/api/material-requests/role").then(r=>setIsWarehouse(r.isWarehouse)).catch(()=>{});
     api.get<WorkObject[]>("/api/dictionaries/objects").then(setObjects).catch((e) => setError(e.message));
     api.get<Material[]>("/api/dictionaries/materials").then(setMaterials).catch((e) => setError(e.message));
   }, []);
@@ -115,6 +117,11 @@ export function Materials({ onBack, onSaved }: { onBack: () => void; onSaved: ()
 
       {stage === "type" && (
         <>
+          <div className="section-title">Заявки на склад</div>
+          <div className="list">
+            {isWarehouse!==true && <button className="cell" onClick={()=>onRequests("create")}><span className="setup-icon accent-green">{iconText("➕")}</span><span className="cell-title">Створити заявку</span><span className="cell-sub">›</span></button>}
+            <button className="cell" onClick={()=>onRequests("list")}><span className="setup-icon accent-orange">{iconText("📋")}</span><span className="cell-title">Мої заявки</span><span className="cell-sub">›</span></button>
+          </div>
           <div className="step-badge">{iconText("📦")} ТИП ОПЕРАЦІЇ</div>
           <div className="section-title">Що робимо?</div>
           <div className="list">
