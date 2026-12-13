@@ -11,6 +11,7 @@ import { startAutomaticDraftRetry, retryAuthenticatedTripDrafts } from './lib/dr
 import { onAppResume } from './lib/resume';
 import { Menu, type Screen } from "./screens/Menu";
 import { AdditionalMileage } from "./screens/AdditionalMileage";
+import { AdminUsers } from "./screens/AdminUsers";
 import { Cars } from "./screens/Cars";
 import { Logistics } from "./screens/Logistics";
 import { MaterialRequests } from "./screens/MaterialRequests";
@@ -140,7 +141,7 @@ export default function App() {
         accessory={isAdmin && screen === "menu" ? (
           <AdminMenu backdatedEntryEnabled={backdatedEntryEnabled}
             onBackdatedChange={setBackdatedEntryEnabled} newDesign={newDesignEnabled} onDesignChange={setNewDesignEnabled}
-            onCalendar={() => setScreen("calendar")} onMap={() => setScreen("objectsMap")} onCars={() => setScreen("cars")} onMileage={() => setScreen("additionalMileage")} />
+            onCalendar={() => setScreen("calendar")} onMap={() => setScreen("objectsMap")} onCars={() => setScreen("cars")} onMileage={() => setScreen("additionalMileage")} onUsers={() => setScreen("users")} />
         ) : undefined}
       />
       <SyncStatusPill />
@@ -159,6 +160,7 @@ export default function App() {
         setScreen("roadTimesheet");
       }} />}
       {screen === "additionalMileage" && isAdmin && <AdditionalMileage onBack={goMenu} />}
+      {screen === "users" && isAdmin && <AdminUsers onBack={goMenu} myId={String(me.tgId)} />}
       {screen === "cars" && isAdmin && <Cars onBack={goMenu} />}
       {screen === "logistics" && <Logistics onBack={goMenu} onSaved={showSavedToast} />}
       {screen === "materialRequests" && <MaterialRequests mode={materialRequestMode} onBack={()=>setScreen("materials")} />}

@@ -9,10 +9,11 @@ type Props = {
   onCalendar: () => void;
   onMap: () => void;
   onCars: () => void;
+  onUsers: () => void;
   onMileage: () => void;
 };
 
-export function AdminMenu({ backdatedEntryEnabled, onBackdatedChange, newDesign, onDesignChange, onCalendar, onMap, onCars, onMileage }: Props) {
+export function AdminMenu({ backdatedEntryEnabled, onBackdatedChange, newDesign, onDesignChange, onCalendar, onMap, onCars, onMileage, onUsers }: Props) {
   const [open, setOpen] = useState(false);
   const [maintenance, setMaintenance] = useState(false);
   const [savingDesign, setSavingDesign] = useState(false);
@@ -81,6 +82,10 @@ export function AdminMenu({ backdatedEntryEnabled, onBackdatedChange, newDesign,
       <button className="theme-toggle admin-menu-row" type="button" onClick={() => navigate(onMileage)}>
         <span className="admin-feature-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 17a8 8 0 1 1 16 0H4Zm8 0 3-5M7 10l1 1m8-1-1 1M12 7v1"/></svg></span>
         <span>Додатковий пробіг</span><span className="admin-menu-chevron" aria-hidden="true">›</span>
+      </button>
+      <button className="theme-toggle admin-menu-row" type="button" onClick={() => navigate(onUsers)}>
+        <span className="admin-feature-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4 20v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg></span>
+        <span>Користувачі</span><span className="admin-menu-chevron" aria-hidden="true">›</span>
       </button>
       <div className="admin-menu-divider" />
       <BackdatedEntryToggle enabled={backdatedEntryEnabled} onChange={onBackdatedChange} />

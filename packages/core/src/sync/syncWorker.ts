@@ -1,4 +1,5 @@
 import { schema } from "../db.js";
+import { withLock } from "../lock.js";
 import { upsertBatch } from "./upsert.js";
 import * as sheets from "./mappers.js";
 
@@ -16,13 +17,13 @@ import * as sheets from "./mappers.js";
 export async function runSyncCycle() {
   const startedAt = Date.now();
 
-  await upsertBatch(schema.users, await sheets.readUsers(), schema.users.tgId, [
+  await withLock("users-sheet-sync", async tx => upsertBatch(schema.users, await sheets.readUsers(), schema.users.tgId, [
     "username",
     "pib",
     "role",
     "active",
     "comment",
-  ]);
+  ], tx));
 
   await upsertBatch(schema.employees, await sheets.readEmployees(), schema.employees.id, [
     "name",
