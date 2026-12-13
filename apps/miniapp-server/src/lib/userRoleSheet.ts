@@ -25,3 +25,18 @@ export async function writeUserRoleToSheet(actorId:string,targetId:string,role:s
  const verify=planRoleCells(readback,actorId,targetId,role);
  if(verify.some(c=>String(readback.all[c.row1Based-1]?.[c.col0Based]??"").trim()!==role))throw new RoleEditError(409,"Роль у таблиці не підтверджена; оновіть список і повторіть");
 }
+
+/** Archive the account in place; keeping its name and ID preserves historical reports. */
+export function planDeleteCells(sheet:Sheet,actorId:string,targetId:string):Cell[]{
+ const roles=planRoleCells(sheet,actorId,targetId,"Видалено");
+ const activeCol=sheet.map[USERS_HEADERS.active];
+ return roles.flatMap(c=>[c,{row1Based:c.row1Based,col0Based:activeCol,value:"Ні"}]);
+}
+export async function markUserDeletedInSheet(actorId:string,targetId:string){
+ if(process.env.GREENHAND_TEST==="1")return;
+ const sheet=await sheetsClient.loadSheet(SHEET_NAMES.users);
+ await sheetsClient.updateCells(SHEET_NAMES.users,planDeleteCells(sheet,actorId,targetId));
+ const readback=await sheetsClient.loadSheet(SHEET_NAMES.users);
+ if(planDeleteCells(readback,actorId,targetId).some(c=>String(readback.all[c.row1Based-1]?.[c.col0Based]??"").trim().toLowerCase()!==c.value.toLowerCase()))
+  throw new RoleEditError(409,"Видалення в таблиці не підтверджено; повторіть перевірку.");
+}
