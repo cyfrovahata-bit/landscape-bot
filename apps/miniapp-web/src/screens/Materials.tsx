@@ -1,5 +1,5 @@
 import { iconText } from "../components/RoadIcon";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { api, type Material, type WorkObject } from "../lib/api";
 import { useClearErrorOnSuccess } from "../lib/useClearErrorOnSuccess";
 import { todayISO } from "../lib/date";
@@ -23,6 +23,10 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   const [stockAccess,setStockAccess]=useState({admin:false,allowed:false});
   const [stockMode,setStockMode]=useState<"stock"|"import"|null>(null);
   const [isWarehouse,setIsWarehouse]=useState<boolean|null>(null);
+  const [ownStock,setOwnStock]=useState<{materialId:string;quantity:number;own:boolean}[]>([]);
+  const [stockError,setStockError]=useState("");
+  const [stockLoading,setStockLoading]=useState(true);
+  const operationId=useRef<string|null>(null);
   const [objects, setObjects] = useState<WorkObject[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [objectId, setObjectId] = useState("");
@@ -39,6 +43,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   useEffect(() => {
     api.get<{admin:boolean;allowed:boolean}>("/api/material-stock/role").then(setStockAccess).catch(()=>{});
     api.get<{isWarehouse:boolean}>("/api/material-requests/role").then(r=>setIsWarehouse(r.isWarehouse)).catch(()=>{});
+    api.get<{materialId:string;quantity:number;own:boolean}[]>("/api/material-stock").then(r=>setOwnStock(r.filter(i=>i.own))).catch(e=>setStockError(e.message)).finally(()=>setStockLoading(false));
     api.get<WorkObject[]>("/api/dictionaries/objects").then(setObjects).catch((e) => setError(e.message));
     api.get<Material[]>("/api/dictionaries/materials").then(setMaterials).catch((e) => setError(e.message));
   }, []);
@@ -63,10 +68,11 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   useTelegramBackButton(goBack);
 
   function pickMoveType(mt: MoveType) {
+    if(mt!==moveType){setItems([]);setObjectId("");operationId.current=null;}
     setMoveType(mt);
     setError(null);
     haptic("selection");
-    goTo("object");
+    goTo(mt==="RETURN"?"materials":"object");
   }
 
   function pickObject(o: WorkObject) {
@@ -98,7 +104,8 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
     setSaving(true);
     setError(null);
     try {
-      await api.post("/api/materials", { date: todayISO(), objectId, moveType, items });
+      operationId.current??=crypto.randomUUID();
+      await api.post("/api/materials", { date: todayISO(), objectId, moveType, items,requestId:operationId.current });
       onSaved();
     } catch (e) {
       setError((e as Error).message);
@@ -107,6 +114,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
     }
   }
 
+  const operationMaterials=moveType==="ADJUST"?materials:materials.filter(m=>ownStock.some(i=>i.materialId===m.id));
   const objectName = objects.find((o) => o.id === objectId)?.name ?? "";
   const moveTypeInfo = MOVE_TYPES.find((mt) => mt.value === moveType);
 
@@ -183,7 +191,10 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
             </div>
           )}
           <div className="list">
-            {materials.map((m) => {
+            {moveType!=="ADJUST"&&stockLoading&&<div className="empty-state">Завантаження вашого складу…</div>}
+            {moveType!=="ADJUST"&&stockError&&<div className="empty-state">{stockError}</div>}
+            {moveType!=="ADJUST"&&!stockLoading&&!stockError&&!operationMaterials.length&&<div className="empty-state">На вашому складі немає матеріалів</div>}
+            {operationMaterials.map((m) => {
               const item = items.find((it) => it.materialId === m.id);
               return (
                 <div
@@ -197,7 +208,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
                       <span className="setup-icon accent-orange">{iconText("🧱")}</span>
                       <span className="cell-title">{m.name}</span>
                     </span>
-                    {!item && <span className="cell-sub">{m.unit}</span>}
+                    {!item && <span className="cell-sub">{moveType!=="ADJUST"?String(ownStock.find(i=>i.materialId===m.id)?.quantity??0):""} {m.unit}</span>}
                   </div>
                   {item && (
                     <div
@@ -239,13 +250,13 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
               </span>
               <span className="cell-sub">{iconText("✏️")}</span>
             </button>
-            <button className="cell" onClick={() => goTo("object")}>
+            {moveType==="RETURN"?<div className="cell"><span className="cell-title">Повернення на основний склад</span></div>:<button className="cell" onClick={() => goTo("object")}>
               <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span className="setup-icon accent-orange">{iconText("🏗")}</span>
                 <span className="cell-title">{objectName}</span>
               </span>
               <span className="cell-sub">{iconText("✏️")}</span>
-            </button>
+            </button>}
           </div>
 
           <div className="section-title row">
@@ -268,7 +279,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
           <MainButton
             text={saving ? "Збереження…" : "💾 Зберегти"}
             onClick={save}
-            disabled={!objectId || !moveType || !items.length || items.some((it) => it.qty <= 0) || saving}
+            disabled={(!objectId && moveType!=="RETURN") || !moveType || !items.length || items.some((it) => it.qty <= 0) || saving}
           />
         </>
       )}

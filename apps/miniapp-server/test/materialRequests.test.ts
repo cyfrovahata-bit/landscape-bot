@@ -47,7 +47,7 @@ test("material request flow: private list, warehouse only, original quantity, re
   assert.equal((await req(2,"/"+id+"/complete","PUT",{})).status,200);
   assert.equal((await req(2,"/"+id+"/complete","PUT",{})).status,200);
   assert.equal(alerts.length,3);
-  assert.equal((await db.select().from(schema.materialStock))[0].quantityMilli,2000n);
+  const stock=await db.select().from(schema.materialStock);assert.equal(stock.find(x=>x.warehouse==="Основний склад")?.quantityMilli,2000n);assert.equal(stock.find(x=>x.warehouse==="Склад Бригадир")?.quantityMilli,8000n);
   const r=(await (await req(1)).json() as any).requests[0];
   assert.equal(r.status,"COMPLETED");assert.deepEqual(r.items.map((i:any)=>[i.ordered,i.prepared]),[[10,8],[5,0]]);
  }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));await pg.close();}

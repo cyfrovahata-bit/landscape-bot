@@ -264,6 +264,7 @@ export async function writeAllowanceRows(rows: AllowanceInput[], tx?: Executor) 
 }
 
 export type MaterialMoveInput = {
+  moveId?: string;
   date: string;
   objectId: string;
   foremanTgId: number;
@@ -275,12 +276,12 @@ export type MaterialMoveInput = {
   purpose?: string;
 };
 
-export async function writeMaterialMoves(rows: MaterialMoveInput[]) {
+export async function writeMaterialMoves(rows: MaterialMoveInput[], tx:Executor=db) {
   if (!rows.length) return;
   const now = nowISO();
 
   const moves = rows.map((r) => {
-    const moveId = `MMV_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const moveId = r.moveId ?? `MMV_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     return {
       moveId,
       time: now,
@@ -314,6 +315,7 @@ export async function writeMaterialMoves(rows: MaterialMoveInput[]) {
     })),
     schema.materialMoves.moveId,
     ["time", "date", "objectId", "foremanTgId", "materialId", "materialName", "qty", "unit", "moveType", "purpose", "dayStatus"],
+    tx,
   );
 
   return moves;
