@@ -36,22 +36,22 @@ export async function parseMaterials(buffer:Buffer,mode:ImportMode){
   const name=str(row.getCell(nameCol).value);
   if(!name||/^(всього|разом|підсумок)$/i.test(name))continue;
   const raw=cell(row.getCell(qtyCol).value);
-  if(raw==null||raw==="")continue;
+  if(raw==null||raw===""){if(mode==="inventory")warnings.push("Рядок "+n+": "+name+" — відсутня кількість");continue;}
   const quantity=typeof raw==="number"?raw:Number(str(raw).replace(/\s/g,"").replace(",","."));
-  if(!Number.isFinite(quantity)||quantity<0||quantity>1e9||Math.abs(quantity*1000-Math.round(quantity*1000))>0.0001){
+  if(!Number.isFinite(quantity)||(mode==="add"&&quantity<0)||Math.abs(quantity)>1e9||Math.abs(quantity*1000-Math.round(quantity*1000))>0.0001){
    warnings.push("Рядок "+n+": "+name+" — некоректна або від’ємна кількість");continue;
   }
   if(mode==="add"&&quantity===0)continue;
   const location=warehouseCol?str(row.getCell(warehouseCol).value)||mainWarehouse:warehouse;
   const unit=unitCol?str(row.getCell(unitCol).value):"";
   if(name.length>500||location.length>200||unit.length>80)throw Error("Занадто довга назва в рядку "+n);
-  const key=JSON.stringify([norm(location),norm(name)]);
+  const key=JSON.stringify([norm(location),mode==="inventory"?name:norm(name)]);
   const old=result.get(key);
   if(old&&old.unit&&unit&&norm(old.unit)!==norm(unit))throw Error("Різні одиниці: "+name);
   if(old&&mode==="inventory")throw Error("Повторна позиція при інвентаризації: "+name);
   result.set(key,{warehouse:location,name,unit:unit||old?.unit||"",quantity:Math.round(((old?.quantity??0)+quantity)*1000)/1000});
  }
- const items=[...result.values()].sort((a,b)=>JSON.stringify([norm(a.warehouse),norm(a.name)]).localeCompare(JSON.stringify([norm(b.warehouse),norm(b.name)])));
+ const items=[...result.values()].sort((a,b)=>JSON.stringify([norm(a.warehouse),a.name]).localeCompare(JSON.stringify([norm(b.warehouse),b.name]))|| (a.name<b.name?-1:a.name>b.name?1:0));
  if(!items.length)throw Error("Немає матеріалів для імпорту: перевірте колонку кількості");
- return {items,warnings,source:report?(mode==="add"?"Прихід":"На кінець"):"Кількість",fileHash:hash(buffer),contentHash:hash(JSON.stringify(items.map(i=>[norm(i.warehouse),norm(i.name),norm(i.unit),i.quantity])))};
+ return {items,warnings,source:report?(mode==="add"?"Прихід":"На кінець"):"Кількість",fileHash:hash(buffer),contentHash:hash(JSON.stringify(items.map(i=>[norm(i.warehouse),mode==="inventory"?i.name:norm(i.name),norm(i.unit),i.quantity])))};
 }

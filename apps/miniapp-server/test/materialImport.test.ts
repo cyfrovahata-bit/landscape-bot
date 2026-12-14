@@ -24,7 +24,7 @@ test("report skips merged groups and uses correct column; duplicates independent
  assert.deepEqual((await parseMaterials(b,"inventory")).items.map(i=>[i.name,i.quantity]),[["Мульча",22]]);
  assert.equal((await parseMaterials(await file(),"add")).contentHash,(await parseMaterials(await file(3,true),"add")).contentHash);
 });
-test("import creates new items, adds stock, blocks duplicates and retries without double counting",async()=>{
+test("inventory replaces stock, creates exact new names, deactivates missing and retries safely",async()=>{
  process.env.GOOGLE_SHEET_ID||="test-only";process.env.DATABASE_URL||="postgres://unused:unused@localhost:1/unused";
  const {createMaterialStockRouter}=await import("../src/routes/materialStock.js");
  const pg=new PGlite(),db=drizzle(pg,{schema});
@@ -32,21 +32,22 @@ test("import creates new items, adds stock, blocks duplicates and retries withou
  await pg.exec(await readFile("packages/core/drizzle/0027_material_requests.sql","utf8"));
  await pg.exec(await readFile("packages/core/drizzle/0028_material_stock_import.sql","utf8"));
  await db.insert(schema.users).values([{tgId:1n,pib:"Адмін",role:"Адміністратор"},{tgId:2n,pib:"Склад",role:"Завідувач складу"},{tgId:3n,pib:"Бригадир",role:"Бригадир"}].map(x=>({...x,active:true})));
- await db.insert(schema.materials).values({id:"M",name:"Мульча",unit:"кг",active:true});
+ await db.insert(schema.materials).values([{id:"M",name:"Мульча",unit:"кг",active:false},{id:"OLD",name:"Старий товар",unit:"шт",active:true},{id:"CASE",name:"мульча",unit:"кг",active:true}]);
+ await db.insert(schema.materialStock).values([{warehouse:"Основний склад",materialId:"M",quantityMilli:10000n},{warehouse:"Основний склад",materialId:"OLD",quantityMilli:2000n}]);
  const app=express();app.use(express.json());app.use((req,_res,next)=>{req.user={tgId:Number(req.headers["x-user"]),pib:"Test",role:"BRIGADIER"};next();});
  app.use("/stock",createMaterialStockRouter(db as any,((_key:any,fn:any)=>db.transaction(fn)) as any));
  const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.once("listening",r));
  const url="http://127.0.0.1:"+(server.address() as any).port+"/stock";
  const preview=async(b:Buffer,uid=2)=>{const form=new FormData();form.append("file",new Blob([new Uint8Array(b)]),"material.xlsx");return fetch(url+"/preview",{method:"POST",headers:{"x-user":String(uid)},body:form});};
- const commit=(token:string,uid=2,force=false)=>fetch(url+"/commit",{method:"POST",headers:{"x-user":String(uid),"Content-Type":"application/json"},body:JSON.stringify({token,force})});
+ const commit=(token:string,uid=2,force=false)=>fetch(url+"/commit",{method:"POST",headers:{"x-user":String(uid),"Content-Type":"application/json"},body:JSON.stringify({token,force,confirmSnapshot:true})});
  try{
   assert.equal((await preview(await file(),3)).status,403);
   const p=await (await preview(await file())).json() as any;
-  assert.equal((await commit(p.token)).status,200);assert.equal((await commit(p.token)).status,200);
+  assert.equal(p.inactive.length,2);assert.equal((await commit(p.token)).status,200);assert.equal((await commit(p.token)).status,200);
   const dupe=await (await preview(await file(3,true))).json() as any;
   assert.ok(dupe.duplicate);assert.equal((await commit(dupe.token)).status,409);assert.equal((await commit(dupe.token,2,true)).status,409);
   const next=await (await preview(await file(4))).json() as any;
   assert.equal((await commit(next.token)).status,200);
-  const stock=await db.select().from(schema.materialStock);assert.equal(stock.find(x=>x.materialId==="M")?.quantityMilli,7000n);assert.equal((await db.select().from(schema.materials)).length,2);
+  const stock=await db.select().from(schema.materialStock);assert.equal(stock.find(x=>x.materialId==="M")?.quantityMilli,4000n);assert.equal(stock.find(x=>x.materialId==="OLD")?.quantityMilli,0n);const materials=await db.select().from(schema.materials);assert.equal(materials.length,4);assert.equal(materials.find(x=>x.id==="M")?.active,true);assert.equal(materials.find(x=>x.id==="OLD")?.active,false);assert.equal(materials.find(x=>x.id==="CASE")?.active,false);
  }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));await pg.close();}
 });

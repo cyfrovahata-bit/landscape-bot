@@ -1,3 +1,4 @@
+import {eq} from "drizzle-orm";
 import { schema } from "../db.js";
 import { withLock } from "../lock.js";
 import { upsertBatch } from "./upsert.js";
@@ -57,13 +58,13 @@ export async function runSyncCycle() {
     ["name", "tariff", "discountsByQty", "active"],
   );
 
-  await upsertBatch(schema.materials, await sheets.readMaterials(), schema.materials.id, [
-    "name",
-    "unit",
-    "active",
-    "category",
-    "comment",
-  ]);
+  await withLock("material-stock-import",async tx=>{
+    const pending=await tx.select({id:schema.materialImports.id}).from(schema.materialImports).where(eq(schema.materialImports.exported,false)).limit(1);
+    if(pending.length)return; // Preserve inventory decisions until they reach the Sheet.
+    await upsertBatch(schema.materials, await sheets.readMaterials(), schema.materials.id, [
+      "name","unit","active","category","comment",
+    ],tx);
+  });
 
   await upsertBatch(schema.tools, await sheets.readTools(), schema.tools.id, [
     "name",
