@@ -6,17 +6,19 @@ import {asyncRouter} from "../asyncRouter.js";
 import {normRole} from "../authMiddleware.js";
 import {isWarehouseRole} from "../lib/materialRequestModel.js";
 import {parseMaterials,norm,hash,mainWarehouse,type ImportMode} from "../lib/materialImport.js";
+import {personalWarehouse} from "../lib/personalMaterialStock.js";
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:1}});
 export function createMaterialStockRouter(db:typeof productionDb, lock:typeof withLock=withLock){
 const materialStockRouter=asyncRouter();
 async function rights(id:number){const [u]=await db.select().from(schema.users).where(eq(schema.users.tgId,BigInt(id)));return {admin:!!u?.active&&normRole(u.role)==="ADMIN",allowed:!!u?.active&&(normRole(u.role)==="ADMIN"||isWarehouseRole(u.role))};}
-materialStockRouter.get("/role",async(req,res)=>res.json(await rights(req.user!.tgId)));
+materialStockRouter.get("/role",async(req,res)=>{const access=await rights(req.user!.tgId);res.json({...access,ownWarehouse:access.allowed?null:await personalWarehouse(db,BigInt(req.user!.tgId))});});
 materialStockRouter.get("/",async(req,res)=>{
  const access=await rights(req.user!.tgId);
+ const ownWarehouse=await personalWarehouse(db,BigInt(req.user!.tgId));
  const rows=await db.select({warehouse:schema.materialStock.warehouse,materialId:schema.materials.id,name:schema.materials.name,unit:schema.materials.unit,quantity:schema.materialStock.quantityMilli}).from(schema.materialStock).innerJoin(schema.materials,eq(schema.materialStock.materialId,schema.materials.id)).where(eq(schema.materials.active,true));
  const reserved=new Map<string,number>();
  for(const row of await db.select({items:schema.materialRequests.items}).from(schema.materialRequests).where(eq(schema.materialRequests.status,"PREPARED"))){for(const i of JSON.parse(row.items) as {materialId:string;prepared:number|null}[])reserved.set(i.materialId,(reserved.get(i.materialId)??0)+(i.prepared??0));}
- res.json(rows.filter(r=>access.allowed||r.warehouse===mainWarehouse).map(r=>{const quantity=Number(r.quantity)/1000;return {...r,quantity,available:quantity-(r.warehouse===mainWarehouse?reserved.get(r.materialId)??0:0)};}));
+ res.json(rows.filter(r=>access.allowed||r.warehouse===mainWarehouse||r.warehouse===ownWarehouse).map(r=>{const quantity=Number(r.quantity)/1000;return {...r,own:r.warehouse===ownWarehouse,quantity,available:quantity-(r.warehouse===mainWarehouse?reserved.get(r.materialId)??0:0)};}));
 });
 materialStockRouter.get("/history",async(req,res)=>{
  if(!(await rights(req.user!.tgId)).allowed){res.sendStatus(403);return;}

@@ -1,0 +1,31 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {PGlite} from "@electric-sql/pglite";
+import {drizzle} from "drizzle-orm/pglite";
+import {readFile} from "node:fs/promises";
+import express from "express";
+import * as schema from "../../../packages/core/src/schema.js";
+test("personal warehouses isolate foremen, issue and writeoff debit own stock, return credits main exactly once",async()=>{
+ process.env.GOOGLE_SHEET_ID||="test-only";process.env.DATABASE_URL||="postgres://unused:unused@localhost:1/unused";
+ const {createMaterialsRouter}=await import("../src/routes/materials.js");
+ const {createMaterialStockRouter}=await import("../src/routes/materialStock.js");
+ const pg=new PGlite(),db=drizzle(pg,{schema});
+ await pg.exec("CREATE TABLE users(tg_id bigint PRIMARY KEY,username text,pib text NOT NULL,role text NOT NULL,active boolean NOT NULL,comment text); CREATE TABLE materials(id text PRIMARY KEY,name text NOT NULL,unit text NOT NULL,active boolean NOT NULL,category text,comment text);");
+ const original=await readFile("packages/core/drizzle/0000_productive_daimon_hellstrom.sql","utf8");
+ await pg.exec(original.match(/CREATE TABLE "material_moves" \([\s\S]*?\n\);/)![0]);
+ await pg.exec(await readFile("packages/core/drizzle/0027_material_requests.sql","utf8"));await pg.exec(await readFile("packages/core/drizzle/0028_material_stock_import.sql","utf8"));
+ await db.insert(schema.users).values([{tgId:1n,pib:"Байса Едуард Ілліч",role:"Бригадир"},{tgId:2n,pib:"Левченко Альбіна Сергіївна",role:"Бригадир"},{tgId:3n,pib:"Адмін",role:"Адміністратор"}].map(u=>({...u,active:true})));
+ await db.insert(schema.materials).values([{id:"A",name:"Мульча",unit:"кг",active:true},{id:"B",name:"Інший матеріал",unit:"шт",active:true}]);
+ const own="Склад Байса Едуард Ілліч",other="Склад Левченко Альбіна Сергіївна",main="Основний склад";
+ await db.insert(schema.materialStock).values([{warehouse:own,materialId:"A",quantityMilli:10000n},{warehouse:other,materialId:"B",quantityMilli:9000n},{warehouse:main,materialId:"A",quantityMilli:20000n}]);
+ const app=express();app.use(express.json());app.use((req,_res,next)=>{req.user={tgId:Number(req.headers["x-user"]),pib:"test",role:"BRIGADIER"};next();});
+ const lock=((_key:any,fn:any)=>db.transaction(fn)) as any;app.use("/moves",createMaterialsRouter(db as any,lock));app.use("/stock",createMaterialStockRouter(db as any,lock));const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.once("listening",r));const url="http://127.0.0.1:"+(server.address() as any).port;
+ const get=(uid:number)=>fetch(url+"/stock",{headers:{"x-user":String(uid)}});
+ const send=(id:string,kind:string,qty:number,materialId="A")=>fetch(url+"/moves",{method:"POST",headers:{"x-user":"1","Content-Type":"application/json"},body:JSON.stringify({requestId:id,date:"2026-12-14",objectId:kind==="RETURN"?"":"obj",moveType:kind,items:[{materialId,qty}]})});
+ const id=(n:number)=>"12345678-1234-1234-1234-"+String(n).padStart(12,"0");
+ try{
+  const rows=await (await get(1)).json() as any[];assert.deepEqual(new Set(rows.map(r=>r.warehouse)),new Set([own,main]));assert.equal(rows.find(r=>r.warehouse===own).own,true);assert.equal((await (await get(3)).json() as any[]).length,3);
+  assert.equal((await send(id(1),"ISSUE",2)).status,200);assert.equal((await send(id(1),"ISSUE",2)).status,200);assert.equal((await send(id(2),"WRITEOFF",1)).status,200);assert.equal((await send(id(3),"RETURN",3)).status,200);assert.equal((await send(id(3),"RETURN",3)).status,200);assert.equal((await send(id(4),"ISSUE",1,"B")).status,409);
+  const stock=await db.select().from(schema.materialStock);assert.equal(stock.find(r=>r.warehouse===own)?.quantityMilli,4000n);assert.equal(stock.find(r=>r.warehouse===main)?.quantityMilli,23000n);assert.equal(stock.find(r=>r.warehouse===other)?.quantityMilli,9000n);assert.equal((await db.select().from(schema.materialMoves)).length,3);
+ }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));await pg.close();}
+});
