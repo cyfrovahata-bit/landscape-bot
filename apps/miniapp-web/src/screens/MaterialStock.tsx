@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {api} from "../lib/api";
 import {BackRow} from "../components/BackRow";
+import {CompactSelect} from "../components/CompactSelect";
 import {MainButton} from "../components/MainButton";
 import {useTelegramBackButton} from "../lib/telegram";
 type Stock={warehouse:string;materialId:string;name:string;unit:string;quantity:number;available:number};
@@ -23,7 +24,7 @@ export function MaterialStock({mode,onBack,admin}:{mode:"stock"|"import";onBack:
  const previewRows=preview?.items.filter(r=>r.name.toLocaleLowerCase("uk-UA").includes(query.toLocaleLowerCase("uk-UA")))??[];
  return <div className="design-controls"><BackRow onBack={back} onHome={back}/><div className="header"><h1>{mode==="stock"?"Залишки матеріалів":"Імпорт з Excel"}</h1></div>
  {error&&<div className="empty-state" role="alert">{error}</div>}{notice&&<div className="hint" role="status">{notice}</div>}
- {mode==="stock"?<><div className="field"><input placeholder="Пошук матеріалу" value={query} onChange={e=>setQuery(e.target.value)}/><select value={warehouse} onChange={e=>setWarehouse(e.target.value)}><option value="">Усі склади</option>{[...new Set(rows.map(r=>r.warehouse))].sort().map(w=><option key={w}>{w}</option>)}</select><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Усі залишки</option><option value="available">В наявності</option><option value="empty">Немає в наявності</option></select></div>
+ {mode==="stock"?<><div className="field"><input placeholder="Пошук матеріалу" value={query} onChange={e=>setQuery(e.target.value)}/><CompactSelect id="material-stock-warehouse" title="Оберіть склад" value={warehouse} onChange={setWarehouse} options={[{value:"",label:"Усі склади"},...[...new Set(rows.map(r=>r.warehouse))].sort().map(w=>({value:w,label:w}))]}/><CompactSelect id="material-stock-filter" title="Наявність матеріалів" value={filter} onChange={setFilter} options={[{value:"all",label:"Усі залишки"},{value:"available",label:"В наявності"},{value:"empty",label:"Немає в наявності"}]}/></div>
  <div className="section-title">Позицій: {stock.length}</div><div className="list">{stock.slice(0,page*50).map(r=><div key={r.warehouse+r.materialId} className="cell" style={{padding:"8px 12px",gap:8,minHeight:44,flexWrap:"nowrap",alignItems:"center"}}><span className="cell-title" style={{fontSize:14,minWidth:0,flex:"1 1 0%",whiteSpace:"normal",overflowWrap:"anywhere"}}>{r.name}{!warehouse&&<span className="hint" style={{display:"block",fontSize:11}}>{r.warehouse}</span>}</span><span className="badge" style={{whiteSpace:"nowrap",flex:"0 0 auto",textAlign:"right"}}>{fmt(r.quantity)} {r.unit}{r.available!==r.quantity&&<span className="hint" style={{display:"block",fontSize:11}}>Доступно {fmt(r.available)}</span>}</span></div>)}</div>{stock.length>page*50&&<MainButton text="Показати ще 50" onClick={()=>setPage(x=>x+1)}/>}</>:<>
  <div className="field"><label>Інвентарна відомість</label><div className="hint">Повна відомість усіх складів. Колонка «На кінець» замінює залишки. Відсутні матеріали стануть неактивними.</div><input type="file" accept=".xlsx" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]??null);setPreview(null);setNotice("");}}/></div>
  <MainButton text={busy?"Обробка…":"Перевірити файл"} disabled={!file||busy} onClick={inspect}/>
