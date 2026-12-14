@@ -5,6 +5,7 @@ import { useClearErrorOnSuccess } from "../lib/useClearErrorOnSuccess";
 import { todayISO } from "../lib/date";
 import { haptic, useTelegramBackButton } from "../lib/telegram";
 import { BackRow } from "../components/BackRow";
+import {MaterialStock} from "./MaterialStock";
 import { MainButton } from "../components/MainButton";
 
 type MoveType = "ISSUE" | "RETURN" | "WRITEOFF" | "ADJUST";
@@ -19,6 +20,8 @@ type Item = { materialId: string; materialName: string; unit: string; qty: numbe
 type Stage = "type" | "object" | "materials" | "review";
 
 export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void; onSaved: () => void; onRequests: (mode:"create"|"list")=>void }) {
+  const [stockAccess,setStockAccess]=useState({admin:false,allowed:false});
+  const [stockMode,setStockMode]=useState<"stock"|"import"|null>(null);
   const [isWarehouse,setIsWarehouse]=useState<boolean|null>(null);
   const [objects, setObjects] = useState<WorkObject[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -34,6 +37,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   const [history, setHistory] = useState<Stage[]>([]);
 
   useEffect(() => {
+    api.get<{admin:boolean;allowed:boolean}>("/api/material-stock/role").then(setStockAccess).catch(()=>{});
     api.get<{isWarehouse:boolean}>("/api/material-requests/role").then(r=>setIsWarehouse(r.isWarehouse)).catch(()=>{});
     api.get<WorkObject[]>("/api/dictionaries/objects").then(setObjects).catch((e) => setError(e.message));
     api.get<Material[]>("/api/dictionaries/materials").then(setMaterials).catch((e) => setError(e.message));
@@ -45,6 +49,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   }
 
   function goBack() {
+    if(stockMode){setStockMode(null);return;}
     if (!history.length) {
       onBack();
       return;
@@ -105,6 +110,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   const objectName = objects.find((o) => o.id === objectId)?.name ?? "";
   const moveTypeInfo = MOVE_TYPES.find((mt) => mt.value === moveType);
 
+  if(stockMode)return <MaterialStock mode={stockMode} admin={stockAccess.admin} onBack={()=>setStockMode(null)}/>;
   return (
     <div className="design-controls">
       <BackRow onBack={goBack} onHome={onBack} />
@@ -122,6 +128,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
             {isWarehouse!==true && <button className="cell" onClick={()=>onRequests("create")}><span className="setup-icon accent-green">{iconText("➕")}</span><span className="cell-title">Створити заявку</span><span className="cell-sub">›</span></button>}
             <button className="cell" onClick={()=>onRequests("list")}><span className="setup-icon accent-orange">{iconText("📋")}</span><span className="cell-title">Мої заявки</span><span className="cell-sub">›</span></button>
           </div>
+          <div className="list"><button className="cell" onClick={()=>setStockMode("stock")}><span className="setup-icon accent-green">{iconText("📦")}</span><span className="cell-title">Залишки матеріалів</span><span className="cell-sub">›</span></button>{stockAccess.allowed&&<button className="cell" onClick={()=>setStockMode("import")}><span className="setup-icon accent-green">{iconText("📄")}</span><span className="cell-title">Імпорт з Excel</span><span className="cell-sub">›</span></button>}</div>
           <div className="step-badge">{iconText("📦")} ТИП ОПЕРАЦІЇ</div>
           <div className="section-title">Що робимо?</div>
           <div className="list">

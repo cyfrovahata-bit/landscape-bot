@@ -396,3 +396,16 @@ export async function updateRawJournalRow(sheetName: string, row: number, values
     spreadsheetId:config.sheetId,range,valueInputOption:"RAW",requestBody:{values:[values]},
   }));
 }
+
+/** Append a bounded set of literal rows at a known position (retry-safe). */
+export async function writeRawImportRows(sheetName:string,startRow:number,rows:(string|number)[][]){
+ if(!rows.length)return;
+ const sheets=getSheetsClient();
+ const meta=await withSheetsRetry("import sheet metadata",()=>sheets.spreadsheets.get({spreadsheetId:config.sheetId,fields:"sheets.properties(sheetId,title,gridProperties(rowCount))"}));
+ const props=meta.data.sheets?.find(s=>s.properties?.title===sheetName)?.properties;
+ if(props?.sheetId==null||props.gridProperties?.rowCount==null)throw Error("Import sheet not found");
+ const end=startRow+rows.length-1;
+ if(end>props.gridProperties.rowCount)await withSheetsRetry("import sheet expand",()=>sheets.spreadsheets.batchUpdate({spreadsheetId:config.sheetId,requestBody:{requests:[{updateSheetProperties:{properties:{sheetId:props.sheetId,gridProperties:{rowCount:end+100}},fields:"gridProperties.rowCount"}}]}}));
+ const range=`${sheetRef(sheetName)}!A${startRow}:${colToA1(rows[0].length-1)}${end}`;
+ await withSheetsRetry("import rows update",()=>sheets.spreadsheets.values.update({spreadsheetId:config.sheetId,range,valueInputOption:"RAW",requestBody:{values:rows}}));
+}

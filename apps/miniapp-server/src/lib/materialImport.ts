@@ -1,0 +1,57 @@
+import ExcelJS from "exceljs";
+import {createHash} from "node:crypto";
+export type ImportMode="add"|"inventory";
+export type ImportLine={warehouse:string;name:string;unit:string;quantity:number};
+export const mainWarehouse="Основний склад";
+export const norm=(s:string)=>s.normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase("uk-UA");
+export const hash=(s:string|Buffer)=>createHash("sha256").update(s).digest("hex");
+const cell=(v:unknown):unknown=>v&&typeof v==="object"&&"result" in v?(v as {result:unknown}).result:v;
+const str=(v:unknown)=>String(cell(v)??"").trim();
+export async function parseMaterials(buffer:Buffer,mode:ImportMode){
+ const workbook=new ExcelJS.Workbook();
+ await workbook.xlsx.load(buffer as any);
+ const sheet=workbook.worksheets[0];
+ if(!sheet||sheet.rowCount>20000)throw Error("Некоректний файл або понад 20 000 рядків");
+ const result=new Map<string,ImportLine>(), warnings:string[]=[];
+ let warehouse=mainWarehouse,header=0,nameCol=0,qtyCol=0,unitCol=0,warehouseCol=0,report=false;
+ for(let n=1;n<=Math.min(15,sheet.rowCount);n++){
+  const row=sheet.getRow(n);
+  if(norm(str(row.getCell(5).value))==="на початок"&&norm(str(row.getCell(8).value))==="на кінець"){
+   header=n;report=true;nameCol=4;qtyCol=mode==="add"?6:8;break;
+  }
+  const cols=Array.from({length:Math.min(row.cellCount,40)},(_,i)=>norm(str(row.getCell(i+1).value)));
+  const find=(names:string[])=>cols.findIndex(x=>names.includes(x))+1;
+  nameCol=find(["назва","матеріал","товар","найменування"]);
+  qtyCol=find(["кількість","прихід","надходження","залишок"]);
+  unitCol=find(["одиниця","одиниця виміру","од."]);warehouseCol=find(["склад","місце зберігання"]);
+  if(nameCol&&qtyCol){header=n;break;}
+ }
+ if(!header)throw Error("Не знайдено колонки назви та кількості або відомість по складу");
+ for(let n=header+1;n<=sheet.rowCount;n++){
+  const row=sheet.getRow(n);
+  if(report){
+   const c=row.getCell(3);if(c.master.address===c.address&&str(c.value))warehouse=str(c.value);
+   const d=row.getCell(4);if(d.master.address!==d.address)continue;
+  }
+  const name=str(row.getCell(nameCol).value);
+  if(!name||/^(всього|разом|підсумок)$/i.test(name))continue;
+  const raw=cell(row.getCell(qtyCol).value);
+  if(raw==null||raw==="")continue;
+  const quantity=typeof raw==="number"?raw:Number(str(raw).replace(/\s/g,"").replace(",","."));
+  if(!Number.isFinite(quantity)||quantity<0||quantity>1e9||Math.abs(quantity*1000-Math.round(quantity*1000))>0.0001){
+   warnings.push("Рядок "+n+": "+name+" — некоректна або від’ємна кількість");continue;
+  }
+  if(mode==="add"&&quantity===0)continue;
+  const location=warehouseCol?str(row.getCell(warehouseCol).value)||mainWarehouse:warehouse;
+  const unit=unitCol?str(row.getCell(unitCol).value):"";
+  if(name.length>500||location.length>200||unit.length>80)throw Error("Занадто довга назва в рядку "+n);
+  const key=JSON.stringify([norm(location),norm(name)]);
+  const old=result.get(key);
+  if(old&&old.unit&&unit&&norm(old.unit)!==norm(unit))throw Error("Різні одиниці: "+name);
+  if(old&&mode==="inventory")throw Error("Повторна позиція при інвентаризації: "+name);
+  result.set(key,{warehouse:location,name,unit:unit||old?.unit||"",quantity:Math.round(((old?.quantity??0)+quantity)*1000)/1000});
+ }
+ const items=[...result.values()].sort((a,b)=>JSON.stringify([norm(a.warehouse),norm(a.name)]).localeCompare(JSON.stringify([norm(b.warehouse),norm(b.name)])));
+ if(!items.length)throw Error("Немає матеріалів для імпорту: перевірте колонку кількості");
+ return {items,warnings,source:report?(mode==="add"?"Прихід":"На кінець"):"Кількість",fileHash:hash(buffer),contentHash:hash(JSON.stringify(items.map(i=>[norm(i.warehouse),norm(i.name),norm(i.unit),i.quantity])))};
+}
