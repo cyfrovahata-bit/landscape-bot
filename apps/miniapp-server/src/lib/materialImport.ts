@@ -22,7 +22,7 @@ export async function parseMaterials(buffer:Buffer,mode:ImportMode){
   const cols=Array.from({length:Math.min(row.cellCount,40)},(_,i)=>norm(str(row.getCell(i+1).value)));
   const find=(names:string[])=>cols.findIndex(x=>names.includes(x))+1;
   nameCol=find(["назва","матеріал","товар","найменування"]);
-  qtyCol=find(["кількість","прихід","надходження","залишок"]);
+  qtyCol=mode==="inventory"?(find(["на кінець","залишок","фактичний залишок"])||find(["кількість"])):(find(["прихід","надходження"])||find(["кількість"]));
   unitCol=find(["одиниця","одиниця виміру","од."]);warehouseCol=find(["склад","місце зберігання"]);
   if(nameCol&&qtyCol){header=n;break;}
  }

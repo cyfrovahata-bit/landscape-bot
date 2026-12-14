@@ -23,6 +23,7 @@ test("report skips merged groups and uses correct column; duplicates independent
  assert.deepEqual((await parseMaterials(b,"add")).items.map(i=>[i.name,i.quantity]),[["Мульча",2]]);
  assert.deepEqual((await parseMaterials(b,"inventory")).items.map(i=>[i.name,i.quantity]),[["Мульча",22]]);
  assert.equal((await parseMaterials(await file(),"add")).contentHash,(await parseMaterials(await file(3,true),"add")).contentHash);
+ const generic=new ExcelJS.Workbook();const g=generic.addWorksheet("Залишки");g.addRow(["Назва","Прихід","Залишок"]);g.addRow(["Мульча",3,12]);assert.equal((await parseMaterials(Buffer.from(await generic.xlsx.writeBuffer()),"inventory")).items[0].quantity,12);
 });
 test("inventory replaces stock, creates exact new names, deactivates missing and retries safely",async()=>{
  process.env.GOOGLE_SHEET_ID||="test-only";process.env.DATABASE_URL||="postgres://unused:unused@localhost:1/unused";
