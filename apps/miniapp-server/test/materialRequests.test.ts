@@ -21,11 +21,13 @@ test("material request flow: private list, warehouse only, original quantity, re
  const pg=new PGlite();const db=drizzle(pg,{schema});
  await pg.exec("CREATE TABLE users(tg_id bigint PRIMARY KEY,username text,pib text NOT NULL,role text NOT NULL,active boolean NOT NULL,comment text); CREATE TABLE materials(id text PRIMARY KEY,name text NOT NULL,unit text NOT NULL,active boolean NOT NULL,category text,comment text);");
  await pg.exec(await readFile("packages/core/drizzle/0027_material_requests.sql","utf8"));
+ await pg.exec(await readFile("packages/core/drizzle/0028_material_stock_import.sql","utf8"));
  await db.insert(schema.users).values([{tgId:1n,pib:"Бригадир",role:"Бригадир",active:true},{tgId:2n,pib:"Склад",role:"Завідувач складу",active:true},{tgId:3n,pib:"Інший",role:"Бригадир",active:true},{tgId:4n,pib:"Неактивний склад",role:"Завідувач складу",active:false}]);
  await db.insert(schema.materials).values([{id:"A",name:"Мульча",unit:"кг",active:true},{id:"B",name:"Ґрунт",unit:"м³",active:true}]);
+ await db.insert(schema.materialStock).values({warehouse:"Основний склад",materialId:"A",quantityMilli:10000n});
  const alerts:{id:number;text:string}[]=[];
  const app=express();app.use(express.json());app.use((req,_res,next)=>{req.user={tgId:Number(req.headers["x-user"]),pib:"Тест "+req.headers["x-user"],role:"BRIGADIER"};next();});
- app.use("/requests",createMaterialRequestsRouter(db as any,async(id,text)=>{alerts.push({id,text});}));
+ app.use("/requests",createMaterialRequestsRouter(db as any,async(id,text)=>{alerts.push({id,text});},((_key:any,fn:any)=>db.transaction(fn)) as any));
  const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.once("listening",r));
  const url="http://127.0.0.1:"+(server.address() as any).port+"/requests";
  const req=(uid:number,path="",method="GET",body?:unknown)=>fetch(url+path,{method,headers:{"Content-Type":"application/json","x-user":String(uid)},body:body===undefined?undefined:JSON.stringify(body)});
@@ -45,6 +47,7 @@ test("material request flow: private list, warehouse only, original quantity, re
   assert.equal((await req(2,"/"+id+"/complete","PUT",{})).status,200);
   assert.equal((await req(2,"/"+id+"/complete","PUT",{})).status,200);
   assert.equal(alerts.length,3);
+  assert.equal((await db.select().from(schema.materialStock))[0].quantityMilli,2000n);
   const r=(await (await req(1)).json() as any).requests[0];
   assert.equal(r.status,"COMPLETED");assert.deepEqual(r.items.map((i:any)=>[i.ordered,i.prepared]),[[10,8],[5,0]]);
  }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));await pg.close();}

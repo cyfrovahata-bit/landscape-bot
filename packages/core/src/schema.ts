@@ -538,3 +538,21 @@ export const appFeatures = pgTable("app_features", {
   updatedBy: bigint("updated_by", { mode: "bigint" }).notNull(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+export const materialStock = pgTable("material_stock", {
+  warehouse: text("warehouse").notNull(),
+  materialId: text("material_id").notNull(),
+  quantityMilli: bigint("quantity_milli", {mode:"bigint"}).notNull(),
+}, t=>[uniqueIndex("material_stock_key").on(t.warehouse,t.materialId)]);
+
+export const materialImports = pgTable("material_imports", {
+  id: text("id").primaryKey(),
+  fileHash: text("file_hash").notNull(),
+  contentHash: text("content_hash").notNull(),
+  mode: text("mode").notNull(),
+  filename: text("filename").notNull(),
+  actor: text("actor").notNull(),
+  createdAt: timestamp("created_at",{mode:"date"}).notNull().defaultNow(),
+  items: text("items").notNull(),
+  exported: boolean("exported").notNull().default(false),
+}, t=>[index("material_imports_file_idx").on(t.fileHash),index("material_imports_content_idx").on(t.contentHash)]);

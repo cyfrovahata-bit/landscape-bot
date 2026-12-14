@@ -1,10 +1,10 @@
-import {db as productionDb,schema,config,sendTelegramMessage} from "@landscape/core";
-import {and,eq,desc} from "drizzle-orm";
+import {db as productionDb,schema,config,sendTelegramMessage,withLock} from "@landscape/core";
+import {and,eq,desc,sql} from "drizzle-orm";
 import {asyncRouter} from "../asyncRouter.js";
 import {isWarehouseRole,validQuantity,prepareItems,type RequestItem} from "../lib/materialRequestModel.js";
 type Row=typeof schema.materialRequests.$inferSelect;
 const expose=(r:Row)=>({...r,foremanTgId:String(r.foremanTgId),items:JSON.parse(r.items) as RequestItem[]});
-export function createMaterialRequestsRouter(db:typeof productionDb,notify=sendTelegramMessage) {
+export function createMaterialRequestsRouter(db:typeof productionDb,notify=sendTelegramMessage,lock:typeof withLock=withLock) {
  const router=asyncRouter();
  async function warehouse(tgId:number){const [u]=await db.select().from(schema.users).where(eq(schema.users.tgId,BigInt(tgId)));return !!u?.active&&isWarehouseRole(u.role);}
  async function alert(id:number,r:Row,title:string){
@@ -59,7 +59,14 @@ export function createMaterialRequestsRouter(db:typeof productionDb,notify=sendT
  });
  router.put("/:id/complete",async(req,res)=>{
    if(!await warehouse(req.user!.tgId)){res.status(403).json({error:"Лише завідувач складу"});return;}
-   const [updated]=await db.update(schema.materialRequests).set({status:"COMPLETED",completedAt:new Date(),completedBy:req.user!.pib}).where(and(eq(schema.materialRequests.id,req.params.id),eq(schema.materialRequests.status,"PREPARED"))).returning();
+   const [updated]=await lock("material-stock-import",async tx=>{
+    const [row]=await tx.update(schema.materialRequests).set({status:"COMPLETED",completedAt:new Date(),completedBy:req.user!.pib}).where(and(eq(schema.materialRequests.id,req.params.id),eq(schema.materialRequests.status,"PREPARED"))).returning();
+    if(row)for(const item of JSON.parse(row.items) as RequestItem[]){
+      const qty=BigInt(Math.round((item.prepared??0)*1000));
+      if(qty>0n)await tx.update(schema.materialStock).set({quantityMilli:sql`${schema.materialStock.quantityMilli} - ${qty}`}).where(and(eq(schema.materialStock.warehouse,"Основний склад"),eq(schema.materialStock.materialId,item.materialId)));
+    }
+    return row?[row]:[];
+   });
    if(!updated){const [r]=await db.select().from(schema.materialRequests).where(eq(schema.materialRequests.id,req.params.id));if(r?.status==="COMPLETED"){res.json(expose(r));return;}res.status(409).json({error:"Спочатку обробіть заявку"});return;}
    await alert(Number(updated.foremanTgId),updated,"📦 Матеріали видано. Заявку виконано");
    res.json(expose(updated));
