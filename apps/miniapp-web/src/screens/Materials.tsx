@@ -114,7 +114,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
     }
   }
 
-  const operationMaterials=moveType==="ADJUST"?materials:materials.filter(m=>ownStock.some(i=>i.materialId===m.id));
+  const operationMaterials=moveType==="ADJUST"?materials:materials.filter(m=>ownStock.some(i=>i.materialId===m.id&&i.quantity!==0));
   const objectName = objects.find((o) => o.id === objectId)?.name ?? "";
   const moveTypeInfo = MOVE_TYPES.find((mt) => mt.value === moveType);
 
