@@ -129,9 +129,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
 }
 
-async function upload<T>(path: string, file: File | Blob, fieldName: string): Promise<T> {
+async function upload<T>(path: string, file: File | Blob, fieldName: string, fields?: Record<string,string>): Promise<T> {
   const form = new FormData();
   form.append(fieldName, file);
+  for(const [key,value] of Object.entries(fields??{}))form.append(key,value);
 
   inflight++;
   setSyncStatus("syncing");
@@ -167,7 +168,7 @@ export const api = {
   post: <T>(path: string, body: unknown) => request<T>(path, { method: "POST", body: JSON.stringify(body) }),
   put: <T>(path: string, body: unknown) => request<T>(path, { method: "PUT", body: JSON.stringify(body) }),
   del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
-  upload: <T>(path: string, file: File | Blob, fieldName = "photo") => upload<T>(path, file, fieldName),
+  upload: <T>(path: string, file: File | Blob, fieldName = "photo", fields?:Record<string,string>) => upload<T>(path, file, fieldName, fields),
 };
 
 export type Employee = { id: string; name: string; brigadeId: string | null; position: string | null; active: boolean };

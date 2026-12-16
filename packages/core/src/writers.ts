@@ -274,6 +274,7 @@ export type MaterialMoveInput = {
   unit: string;
   moveType: "ISSUE" | "RETURN" | "WRITEOFF" | "ADJUST";
   purpose?: string;
+  photos?: string;
 };
 
 export async function writeMaterialMoves(rows: MaterialMoveInput[], tx:Executor=db) {
@@ -294,6 +295,7 @@ export async function writeMaterialMoves(rows: MaterialMoveInput[], tx:Executor=
       unit: r.unit,
       moveType: r.moveType,
       purpose: r.purpose ?? "",
+      photos: r.photos ?? null,
     };
   });
 
@@ -311,10 +313,11 @@ export async function writeMaterialMoves(rows: MaterialMoveInput[], tx:Executor=
       unit: r.unit,
       moveType: r.moveType,
       purpose: r.purpose,
+      photos: r.photos,
       dayStatus: "ЧЕРНЕТКА",
     })),
     schema.materialMoves.moveId,
-    ["time", "date", "objectId", "foremanTgId", "materialId", "materialName", "qty", "unit", "moveType", "purpose", "dayStatus"],
+    ["time", "date", "objectId", "foremanTgId", "materialId", "materialName", "qty", "unit", "moveType", "purpose", "photos", "dayStatus"],
     tx,
   );
 
