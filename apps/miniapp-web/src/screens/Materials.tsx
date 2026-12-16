@@ -7,6 +7,7 @@ import { haptic, useTelegramBackButton } from "../lib/telegram";
 import { BackRow } from "../components/BackRow";
 import {MaterialStock} from "./MaterialStock";
 import {PhotoButton} from "../components/PhotoButton";
+import {MaterialIssues} from "./MaterialIssues";
 import {MaterialWriteoffs} from "./MaterialWriteoffs";
 import { MainButton } from "../components/MainButton";
 
@@ -23,6 +24,7 @@ type Stage = "type" | "object" | "materials" | "review";
 
 export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void; onSaved: () => void; onRequests: (mode:"create"|"list")=>void }) {
   const [stockAccess,setStockAccess]=useState({admin:false,allowed:false});
+  const [issueHistory,setIssueHistory]=useState(false);
   const [writeoffHistory,setWriteoffHistory]=useState(false);
   const [reason,setReason]=useState("");
   const [photo,setPhoto]=useState<Blob|null>(null);
@@ -61,6 +63,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   }
 
   function goBack() {
+    if(issueHistory){setIssueHistory(false);return;}
     if(writeoffHistory){setWriteoffHistory(false);return;}
     if(stockMode){setStockMode(null);return;}
     if (!history.length) {
@@ -141,6 +144,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   const objectName = objects.find((o) => o.id === objectId)?.name ?? "";
   const moveTypeInfo = MOVE_TYPES.find((mt) => mt.value === moveType);
 
+  if(issueHistory)return <MaterialIssues onBack={()=>setIssueHistory(false)}/>;
   if(writeoffHistory)return <MaterialWriteoffs onBack={()=>setWriteoffHistory(false)}/>;
   if(stockMode)return <MaterialStock mode={stockMode} admin={stockAccess.admin} onBack={()=>setStockMode(null)}/>;
   return (
@@ -161,7 +165,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
             <button className="cell" onClick={()=>onRequests("list")}><span className="setup-icon accent-orange">{iconText("📋")}</span><span className="cell-title">Мої заявки</span><span className="cell-sub">›</span></button>
           </div>
           <div className="list"><button className="cell" onClick={()=>setStockMode("stock")}><span className="setup-icon accent-green">{iconText("📦")}</span><span className="cell-title">Залишки матеріалів</span><span className="cell-sub">›</span></button>{stockAccess.allowed&&<button className="cell" onClick={()=>setStockMode("import")}><span className="setup-icon accent-green">{iconText("📄")}</span><span className="cell-title">Імпорт з Excel</span><span className="cell-sub">›</span></button>}</div>
-          <div className="list"><button className="cell" onClick={()=>setWriteoffHistory(true)}><span className="setup-icon accent-orange">{iconText("📋")}</span><span className="cell-title">Історія списань</span><span className="cell-sub">›</span></button></div>
+          <div className="list"><button className="cell" onClick={()=>setIssueHistory(true)}><span className="setup-icon accent-green">{iconText("📋")}</span><span className="cell-title">Історія видачі</span><span className="cell-sub">›</span></button><button className="cell" onClick={()=>setWriteoffHistory(true)}><span className="setup-icon accent-orange">{iconText("📋")}</span><span className="cell-title">Історія списань</span><span className="cell-sub">›</span></button></div>
           <div className="step-badge">{iconText("📦")} ТИП ОПЕРАЦІЇ</div>
           <div className="section-title">Що робимо?</div>
           <div className="list">

@@ -10,16 +10,17 @@ test("personal warehouses isolate foremen, issue and writeoff debit own stock, r
  const {createMaterialsRouter}=await import("../src/routes/materials.js");
  const {createMaterialStockRouter}=await import("../src/routes/materialStock.js");
  const pg=new PGlite(),db=drizzle(pg,{schema});
- await pg.exec("CREATE TABLE users(tg_id bigint PRIMARY KEY,username text,pib text NOT NULL,role text NOT NULL,active boolean NOT NULL,comment text); CREATE TABLE materials(id text PRIMARY KEY,name text NOT NULL,unit text NOT NULL,active boolean NOT NULL,category text,comment text);");
+ await pg.exec("CREATE TABLE users(tg_id bigint PRIMARY KEY,username text,pib text NOT NULL,role text NOT NULL,active boolean NOT NULL,comment text); CREATE TABLE objects(id text PRIMARY KEY,name text NOT NULL,address text,active boolean NOT NULL DEFAULT true); CREATE TABLE materials(id text PRIMARY KEY,name text NOT NULL,unit text NOT NULL,active boolean NOT NULL,category text,comment text);");
  const original=await readFile("packages/core/drizzle/0000_productive_daimon_hellstrom.sql","utf8");
  await pg.exec(original.match(/CREATE TABLE "material_moves" \([\s\S]*?\n\);/)![0]);
  await pg.exec(await readFile("packages/core/drizzle/0027_material_requests.sql","utf8"));await pg.exec(await readFile("packages/core/drizzle/0028_material_stock_import.sql","utf8"));
- await db.insert(schema.users).values([{tgId:1n,pib:"Байса Едуард Ілліч",role:"Бригадир"},{tgId:2n,pib:"Левченко Альбіна Сергіївна",role:"Бригадир"},{tgId:3n,pib:"Адмін",role:"Адміністратор"}].map(u=>({...u,active:true})));
+ await db.insert(schema.users).values([{tgId:1n,pib:"Байса Едуард Ілліч",role:"Бригадир"},{tgId:2n,pib:"Левченко Альбіна Сергіївна",role:"Бригадир"},{tgId:3n,pib:"Адмін",role:"Адміністратор"},{tgId:4n,pib:"Комірник",role:"Завідувач складу"}].map(u=>({...u,active:true})));
+ await db.insert(schema.objects).values({id:"obj",name:"Рікка",active:true});
  await db.insert(schema.materials).values([{id:"A",name:"Мульча",unit:"кг",active:true},{id:"B",name:"Інший матеріал",unit:"шт",active:true}]);
  const own="Склад Байса Едуард Ілліч",other="Склад Левченко Альбіна Сергіївна",main="Основний склад";
  await db.insert(schema.materialStock).values([{warehouse:own,materialId:"A",quantityMilli:10000n},{warehouse:other,materialId:"B",quantityMilli:9000n},{warehouse:main,materialId:"A",quantityMilli:20000n}]);
  const app=express();app.use(express.json());app.use((req,_res,next)=>{req.user={tgId:Number(req.headers["x-user"]),pib:"test",role:"BRIGADIER"};next();});
- const lock=((_key:any,fn:any)=>db.transaction(fn)) as any;app.use("/moves",createMaterialsRouter(db as any,lock));app.use("/stock",createMaterialStockRouter(db as any,lock));const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.once("listening",r));const url="http://127.0.0.1:"+(server.address() as any).port;
+ const alerts:{id:number;text:string}[]=[];const lock=((_key:any,fn:any)=>db.transaction(fn)) as any;app.use("/moves",createMaterialsRouter(db as any,lock,async(id,text)=>{alerts.push({id,text});}));app.use("/stock",createMaterialStockRouter(db as any,lock));const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.once("listening",r));const url="http://127.0.0.1:"+(server.address() as any).port;
  const get=(uid:number)=>fetch(url+"/stock",{headers:{"x-user":String(uid)}});
  const send=(id:string,kind:string,qty:number,materialId="A",purpose?:string)=>fetch(url+"/moves",{method:"POST",headers:{"x-user":"1","Content-Type":"application/json"},body:JSON.stringify({requestId:id,date:"2026-12-14",objectId:kind==="RETURN"?"":"obj",moveType:kind,purpose,items:[{materialId,qty}]})});
  const id=(n:number)=>"12345678-1234-1234-1234-"+String(n).padStart(12,"0");
@@ -32,6 +33,11 @@ test("personal warehouses isolate foremen, issue and writeoff debit own stock, r
   const list=(uid:number)=>fetch(url+"/moves/writeoffs",{headers:{"x-user":String(uid)}});
   const records=await (await list(1)).json() as any[];assert.equal(records.length,2);assert.equal(records.find(r=>r.purpose==="Поломка").hasPhoto,false);const pic=records.find(r=>r.hasPhoto);assert.equal(pic.purpose,"Втрата");assert.equal((await (await list(2)).json() as any[]).length,0);assert.equal((await (await list(3)).json() as any[]).length,2);
   const photo=(uid:number)=>fetch(url+"/moves/writeoffs/"+pic.moveId+"/photo",{headers:{"x-user":String(uid)}});assert.equal((await photo(2)).status,404);assert.equal((await (await photo(3)).json()).photo,"data:image/jpeg;base64,"+jpg.toString("base64"));
+  const issues=(uid:number,from="2026-12-01",to="2026-12-31")=>fetch(url+"/moves/issues?from="+from+"&to="+to,{headers:{"x-user":String(uid)}});
+  const ownIssues=await (await issues(1)).json() as any;assert.equal(ownIssues.isAdmin,false);assert.equal(ownIssues.rows.length,1);assert.equal(ownIssues.rows[0].objectName,"Рікка");assert.equal(ownIssues.rows[0].qty,2);
+  assert.equal((await (await issues(2)).json()).rows.length,0);const allIssues=await (await issues(3)).json();assert.equal(allIssues.isAdmin,true);assert.equal(allIssues.rows.length,1);assert.equal(allIssues.rows[0].foremanName,"Байса Едуард Ілліч");
+  assert.equal((await (await issues(3,"2026-12-15","2026-12-31")).json()).rows.length,0);assert.equal((await issues(3,"2026-12-31","2026-12-01")).status,400);
+  assert.equal(alerts.length,4);assert.ok(alerts.every(a=>a.id===4));assert.ok(alerts.some(a=>a.text.includes("Рікка")&&a.text.includes("Мульча: 2 кг")));assert.ok(alerts.some(a=>a.text.includes("Поломка")));assert.ok(alerts.some(a=>a.text.includes("На основний склад")));assert.ok(alerts.some(a=>a.text.includes("Фото: в історії списань")));
   const stock=await db.select().from(schema.materialStock);assert.equal(stock.find(r=>r.warehouse===own)?.quantityMilli,3000n);assert.equal(stock.find(r=>r.warehouse===main)?.quantityMilli,23000n);assert.equal(stock.find(r=>r.warehouse===other)?.quantityMilli,9000n);assert.equal((await db.select().from(schema.materialMoves)).length,4);
  }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));await pg.close();}
 });

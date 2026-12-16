@@ -1,13 +1,13 @@
 import {asyncRouter} from "../asyncRouter.js";
-import {db as productionDb,schema,writeMaterialMoves,withLock} from "@landscape/core";
-import {and,eq,inArray,desc,sql} from "drizzle-orm";
+import {db as productionDb,schema,writeMaterialMoves,withLock,sendTelegramMessage,config} from "@landscape/core";
+import {and,eq,inArray,desc,sql,gte,lte} from "drizzle-orm";
 import {personalWarehouse,changeMaterialStock,mainWarehouse} from "../lib/personalMaterialStock.js";
 import multer from "multer";
 import {normRole} from "../authMiddleware.js";
 import {validQuantity,isWarehouseRole} from "../lib/materialRequestModel.js";
 
 const photoUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:1024*1024,files:1,fieldSize:1024*1024}});
-export function createMaterialsRouter(db:typeof productionDb,lock:typeof withLock=withLock){
+export function createMaterialsRouter(db:typeof productionDb,lock:typeof withLock=withLock,notify=sendTelegramMessage){
  const router=asyncRouter();
  router.post("/",photoUpload.single("photo"),async(req,res)=>{
   let body=req.body??{};
@@ -39,7 +39,7 @@ export function createMaterialsRouter(db:typeof productionDb,lock:typeof withLoc
     const previous=await tx.select().from(schema.materialMoves).where(inArray(schema.materialMoves.moveId,ids));
     if(previous.length){
      if(previous.length!==items.length||previous.some(p=>{const i=ids.indexOf(p.moveId);return p.foremanTgId!==BigInt(actor)||p.date!==date||p.objectId!==destination||p.moveType!==moveType||p.materialId!==items[i].materialId||p.qty!==Math.fround(items[i].qty)||(writeoff&&(p.purpose!==reason||(i===0&&(p.photos??null)!==photo)));}))throw Error("Операцію з таким номером уже збережено");
-     return previous.map(p=>({...p,foremanTgId:String(p.foremanTgId)}));
+     return {created:false,moves:previous.map(p=>({...p,foremanTgId:String(p.foremanTgId)}))};
     }
     const own=await personalWarehouse(tx,BigInt(actor));
     if(!own)throw Error("Не вдалося однозначно визначити ваш склад");
@@ -54,9 +54,27 @@ export function createMaterialsRouter(db:typeof productionDb,lock:typeof withLoc
      if(moveType==="RETURN")await changeMaterialStock(tx,mainWarehouse,i.materialId,qty);
      records.push({moveId:ids[index],date,objectId:destination,foremanTgId:actor,materialId:material.id,materialName:material.name,qty:i.qty,unit:material.unit,moveType,purpose:moveType==="RETURN"?"Повернення на основний склад":writeoff?reason:purpose,photos:writeoff&&index===0?photo??undefined:undefined});
     }
-    return writeMaterialMoves(records,tx);
+    return {created:true,moves:await writeMaterialMoves(records,tx)};
    });
-   res.json({moves:saved?.map(({photos:_,...r})=>r)});
+   if(saved.created&&saved.moves?.length){
+    // Notify only after the stock and movement transaction commits; a retry
+    // of the same request must never send the notification a second time.
+    try{
+     const users=await db.select().from(schema.users).where(eq(schema.users.active,true));
+     const recipients=users.filter(u=>isWarehouseRole(u.role));
+     const actorName=users.find(u=>u.tgId===BigInt(actor))?.pib??req.user!.pib;
+     const [object]=moveType==="ISSUE"?await db.select().from(schema.objects).where(eq(schema.objects.id,objectId)):[];
+     const title=moveType==="ISSUE"?"📤 Видача матеріалів на об’єкт":writeoff?"🗑 Списання матеріалів":"📥 Повернення матеріалів";
+     const detail=moveType==="ISSUE"?"Об’єкт: "+(object?.name??objectId):writeoff?"Причина: "+reason+(photo?"\nФото: в історії списань":""):"На основний склад";
+     const header=title+"\nБригадир: "+actorName+"\nДата: "+date+"\n"+detail+"\n\nМатеріали:\n";
+     const lines=saved.moves.map(i=>i.materialName+": "+new Intl.NumberFormat("uk-UA",{maximumFractionDigits:3}).format(i.qty??0)+" "+i.unit);
+     const chunks:string[]=[];let current=header;
+     for(const line of lines){if(current.length+line.length+1>3800&&current!==header){chunks.push(current);current=header;}current+=line+"\n";}
+     if(current!==header)chunks.push(current);
+     for(const u of recipients)for(const chunk of chunks)await notify(Number(u.tgId),chunk,{buttons:config.publicUrl?[[{text:"Відкрити додаток",webAppUrl:config.publicUrl}]]:undefined});
+    }catch(e){console.error("[material-moves] notification failed",(e as Error).message);}
+   }
+   res.json({moves:saved.moves?.map(({photos:_,...r})=>r)});
   }catch(e){res.status(409).json({error:(e as Error).message});}
  });
  async function canManage(tgId:number){const [u]=await db.select().from(schema.users).where(eq(schema.users.tgId,BigInt(tgId)));return !!u?.active&&(normRole(u.role)==="ADMIN"||isWarehouseRole(u.role));}
@@ -69,6 +87,16 @@ export function createMaterialsRouter(db:typeof productionDb,lock:typeof withLoc
   const m=schema.materialMoves,all=await canManage(req.user!.tgId);
   const [row]=await db.select({photo:m.photos}).from(m).where(and(eq(m.moveId,req.params.id),eq(m.moveType,"WRITEOFF"),all?undefined:eq(m.foremanTgId,BigInt(req.user!.tgId))));
   if(!row?.photo){res.sendStatus(404);return;}res.json({photo:row.photo});
+ });
+ // A read-only operation journal; stock calculations and existing requests are untouched.
+ router.get("/issues",async(req,res)=>{
+  const from=String(req.query.from??""),to=String(req.query.to??"");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to){res.status(400).json({error:"Оберіть коректний період"});return;}
+  const actor=BigInt(req.user!.tgId),[user]=await db.select().from(schema.users).where(eq(schema.users.tgId,actor));
+  const isAdmin=!!user?.active&&normRole(user.role)==="ADMIN";
+  const m=schema.materialMoves;
+  const rows=await db.select({moveId:m.moveId,date:m.date,time:m.time,foremanTgId:m.foremanTgId,foremanName:schema.users.pib,objectId:m.objectId,objectName:schema.objects.name,materialName:m.materialName,qty:m.qty,unit:m.unit}).from(m).leftJoin(schema.users,eq(m.foremanTgId,schema.users.tgId)).leftJoin(schema.objects,eq(m.objectId,schema.objects.id)).where(and(eq(m.moveType,"ISSUE"),gte(m.date,from),lte(m.date,to),isAdmin?undefined:eq(m.foremanTgId,actor))).orderBy(desc(m.date),desc(m.time),desc(m.moveId));
+  res.json({isAdmin,rows:rows.map(r=>({...r,foremanTgId:String(r.foremanTgId)}))});
  });
  router.get("/today",async(req,res)=>{
   const date=String(req.query.date||"");if(!date){res.status(400).json({error:"date query param is required"});return;}
