@@ -29,6 +29,7 @@ import { logisticsRouter } from "./routes/logistics.js";
 import {startMaterialImportExport} from "./lib/materialImportExport.js";
 import {materialStockRouter} from "./routes/materialStock.js";
 import { materialRequestsRouter } from "./routes/materialRequests.js";
+import {resetMaterialHistoryOnce} from "./lib/resetMaterialHistoryOnce.js";
 import { startMaterialRequestExport } from "./lib/materialRequestExport.js";
 import { materialsRouter } from "./routes/materials.js";
 import { statsRouter } from "./routes/stats.js";
@@ -504,6 +505,7 @@ process.on("unhandledRejection", (reason) => {
 
 async function main() {
   await runMigrations();
+  try{await resetMaterialHistoryOnce();}catch(e){console.error("[material-reset] failed; backup retained if committed", (e as Error).message);}
 
   // One-time carry-over of the БУХЗВІТ export keys out of the old
   // БУХЗВІТ_META tab. No-ops once the table has rows (and once the tab is
