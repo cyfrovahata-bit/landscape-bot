@@ -39,5 +39,17 @@ test("personal warehouses isolate foremen, issue and writeoff debit own stock, r
   assert.equal((await (await issues(3,"2026-12-15","2026-12-31")).json()).rows.length,0);assert.equal((await issues(3,"2026-12-31","2026-12-01")).status,400);
   assert.equal(alerts.length,4);assert.ok(alerts.every(a=>a.id===4));assert.ok(alerts.some(a=>a.text.includes("Рікка")&&a.text.includes("Мульча: 2 кг")));assert.ok(alerts.some(a=>a.text.includes("Поломка")));assert.ok(alerts.some(a=>a.text.includes("На основний склад")));assert.ok(alerts.some(a=>a.text.includes("Фото: в історії списань")));
   const stock=await db.select().from(schema.materialStock);assert.equal(stock.find(r=>r.warehouse===own)?.quantityMilli,3000n);assert.equal(stock.find(r=>r.warehouse===main)?.quantityMilli,23000n);assert.equal(stock.find(r=>r.warehouse===other)?.quantityMilli,9000n);assert.equal((await db.select().from(schema.materialMoves)).length,4);
+  for(const kind of ["ISSUE","RETURN","WRITEOFF"]){
+   const rejected=await send(id(20),kind,3.001,"A","Поломка");assert.equal(rejected.status,409);assert.match((await rejected.json()).error,/доступно 3/);
+  }
+  const {eq,and}=await import("drizzle-orm");
+  await db.update(schema.materialStock).set({quantityMilli:-2000n}).where(and(eq(schema.materialStock.warehouse,own),eq(schema.materialStock.materialId,"A")));
+  assert.equal((await send(id(21),"ISSUE",1)).status,409);
+  assert.equal((await db.select().from(schema.materialStock)).find(r=>r.warehouse===own)?.quantityMilli,-2000n);
+  assert.equal((await db.select().from(schema.materialMoves)).length,4);assert.equal(alerts.length,4);
+  await db.update(schema.materialStock).set({quantityMilli:3000n}).where(and(eq(schema.materialStock.warehouse,own),eq(schema.materialStock.materialId,"A")));
+  assert.equal((await send(id(22),"ISSUE",3)).status,200);
+  assert.equal((await db.select().from(schema.materialStock)).find(r=>r.warehouse===own)?.quantityMilli,0n);
+  assert.equal((await send(id(23),"ISSUE",0.001)).status,409);
  }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));await pg.close();}
 });

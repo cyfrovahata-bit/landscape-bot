@@ -40,10 +40,25 @@ test("material request flow: private list, warehouse only, original quantity, re
   const preparation={items:[{materialId:"A",prepared:8},{materialId:"B",prepared:0}]};
   assert.equal((await req(3,"/"+id+"/prepare","PUT",preparation)).status,403);
   assert.equal((await req(2,"/"+id+"/complete","PUT",{})).status,409);
+  const tooMuch=await req(2,"/"+id+"/prepare","PUT",{items:[{materialId:"A",prepared:11},{materialId:"B",prepared:0}]});
+  assert.equal(tooMuch.status,409);assert.match((await tooMuch.json()).error,/доступно 10/);
+  assert.equal((await req(2,"/"+id+"/prepare","PUT",{items:[{materialId:"A",prepared:8},{materialId:"B",prepared:1}]})).status,409);
   assert.equal((await req(2,"/"+id+"/prepare","PUT",preparation)).status,200);
   assert.equal((await req(2,"/"+id+"/prepare","PUT",preparation)).status,200);
   assert.equal(alerts.length,2);assert.equal(alerts[1].id,1);assert.ok(alerts[1].text.includes("10 кг → 8 кг"));
+  const secondId="12345678-1234-1234-1234-123456789abd";
+  // A second request may be ordered, but cannot reserve quantities already prepared.
+  await db.insert(schema.materialRequests).values({id:secondId,foremanTgId:3n,foremanName:"Інший",items:JSON.stringify([{materialId:"A",materialName:"Мульча",unit:"кг",ordered:3,prepared:null}])});
+  const reserved=await req(2,"/"+secondId+"/prepare","PUT",{items:[{materialId:"A",prepared:3}]});
+  assert.equal(reserved.status,409);assert.match((await reserved.json()).error,/доступно 2/);
   assert.equal((await req(1,"/"+id+"/complete","PUT",{})).status,403);
+  const {eq,and}=await import("drizzle-orm");
+  const mainA=and(eq(schema.materialStock.warehouse,"Основний склад"),eq(schema.materialStock.materialId,"A"));
+  await db.update(schema.materialStock).set({quantityMilli:-1000n}).where(mainA);
+  const rejected=await req(2,"/"+id+"/complete","PUT",{});assert.equal(rejected.status,409);assert.match((await rejected.json()).error,/доступно 0/);
+  assert.equal((await (await req(1)).json()).requests[0].status,"PREPARED");
+  assert.equal((await db.select().from(schema.materialStock))[0].quantityMilli,-1000n);assert.equal(alerts.length,2);
+  await db.update(schema.materialStock).set({quantityMilli:10000n}).where(mainA);
   assert.equal((await req(2,"/"+id+"/complete","PUT",{})).status,200);
   assert.equal((await req(2,"/"+id+"/complete","PUT",{})).status,200);
   assert.equal(alerts.length,3);

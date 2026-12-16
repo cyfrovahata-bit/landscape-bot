@@ -50,7 +50,7 @@ export function createMaterialsRouter(db:typeof productionDb,lock:typeof withLoc
      const material=dictionary.find(m=>m.id===i.materialId);
      if(!material||!stocks.some(s=>s.materialId===i.materialId))throw Error("Матеріал не належить вашому складу");
      const qty=BigInt(Math.round(i.qty*1000));
-     await changeMaterialStock(tx,own,i.materialId,-qty);
+     await changeMaterialStock(tx,own,i.materialId,-qty,material.name,material.unit);
      if(moveType==="RETURN")await changeMaterialStock(tx,mainWarehouse,i.materialId,qty);
      records.push({moveId:ids[index],date,objectId:destination,foremanTgId:actor,materialId:material.id,materialName:material.name,qty:i.qty,unit:material.unit,moveType,purpose:moveType==="RETURN"?"Повернення на основний склад":writeoff?reason:purpose,photos:writeoff&&index===0?photo??undefined:undefined});
     }
