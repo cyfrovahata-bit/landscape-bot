@@ -25,6 +25,22 @@ test("report skips merged groups and uses correct column; duplicates independent
  assert.equal((await parseMaterials(await file(),"add")).contentHash,(await parseMaterials(await file(3,true),"add")).contentHash);
  const generic=new ExcelJS.Workbook();const g=generic.addWorksheet("Залишки");g.addRow(["Назва","Прихід","Залишок"]);g.addRow(["Мульча",3,12]);assert.equal((await parseMaterials(Buffer.from(await generic.xlsx.writeBuffer()),"inventory")).items[0].quantity,12);
 });
+test("Dilovod report without accounting account recognizes warehouse and ending balance, not price",async()=>{
+ const w=new ExcelJS.Workbook(),s=w.addWorksheet("Sheet1");
+ s.addRow(["Відомість по складу"]);s.addRow(["Січень 2027"]);s.addRow([]);
+ s.addRow(["Валюта, Місце зберігання, Товар",null,null,"Кількість",null,null,null,"Облікова ціна на кінець періоду, грн."]);
+ s.addRow([null,null,null,"на початок","прихід","витрата","на кінець"]);
+ s.mergeCells("A4:C5");s.mergeCells("D4:G4");s.mergeCells("H4:H5");
+ s.addRow(["грн.",null,null,100,10,null,110,80]);s.mergeCells("A6:C6");
+ s.addRow([null,"Основний склад",null,100,10,null,110,90]);s.mergeCells("B7:C7");
+ s.addRow([null,null,"Мульча",20,2,null,22,999]);
+ s.addRow([null,"Склад Левченко Альбіна Сергіївна",null,3,null,1,2,200]);s.mergeCells("B9:C9");
+ s.addRow([null,null,"Мульча",3,null,1,2,123]);
+ s.addRow(["сформовано у Dilovod"]);
+ const r=await parseMaterials(Buffer.from(await w.xlsx.writeBuffer()),"inventory");
+ assert.deepEqual(r.items.map(i=>[i.warehouse,i.name,i.quantity]),[["Основний склад","Мульча",22],["Склад Левченко Альбіна Сергіївна","Мульча",2]]);
+ assert.equal(r.warnings.length,0);
+});
 test("inventory replaces stock, creates exact new names, deactivates missing and retries safely",async()=>{
  process.env.GOOGLE_SHEET_ID||="test-only";process.env.DATABASE_URL||="postgres://unused:unused@localhost:1/unused";
  const {createMaterialStockRouter}=await import("../src/routes/materialStock.js");

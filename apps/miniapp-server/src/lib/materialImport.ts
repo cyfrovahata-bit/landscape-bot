@@ -13,11 +13,15 @@ export async function parseMaterials(buffer:Buffer,mode:ImportMode){
  const sheet=workbook.worksheets[0];
  if(!sheet||sheet.rowCount>20000)throw Error("Некоректний файл або понад 20 000 рядків");
  const result=new Map<string,ImportLine>(), warnings:string[]=[];
- let warehouse=mainWarehouse,header=0,nameCol=0,qtyCol=0,unitCol=0,warehouseCol=0,report=false;
+ let warehouse=mainWarehouse,header=0,nameCol=0,qtyCol=0,unitCol=0,warehouseCol=0,report=false,reportWarehouseCol=0;
  for(let n=1;n<=Math.min(15,sheet.rowCount);n++){
   const row=sheet.getRow(n);
-  if(norm(str(row.getCell(5).value))==="на початок"&&norm(str(row.getCell(8).value))==="на кінець"){
-   header=n;report=true;nameCol=4;qtyCol=mode==="add"?6:8;break;
+  // Dilovod optionally includes an accounting-account group, shifting all
+  // following columns. Locate the four quantity columns by their headings.
+  const quantityStart=[4,5].find(c=>["на початок","прихід","витрата","на кінець"].every((label,i)=>norm(str(row.getCell(c+i).value))===label));
+  if(quantityStart!==undefined){
+   header=n;report=true;nameCol=quantityStart-1;reportWarehouseCol=nameCol-1;
+   qtyCol=quantityStart+(mode==="add"?1:3);break;
   }
   const cols=Array.from({length:Math.min(row.cellCount,40)},(_,i)=>norm(str(row.getCell(i+1).value)));
   const find=(names:string[])=>cols.findIndex(x=>names.includes(x))+1;
@@ -30,8 +34,8 @@ export async function parseMaterials(buffer:Buffer,mode:ImportMode){
  for(let n=header+1;n<=sheet.rowCount;n++){
   const row=sheet.getRow(n);
   if(report){
-   const c=row.getCell(3);if(c.master.address===c.address&&str(c.value))warehouse=str(c.value);
-   const d=row.getCell(4);if(d.master.address!==d.address)continue;
+   const c=row.getCell(reportWarehouseCol);if(c.master.address===c.address&&str(c.value))warehouse=str(c.value);
+   const d=row.getCell(nameCol);if(d.master.address!==d.address)continue;
   }
   const name=str(row.getCell(nameCol).value);
   if(!name||/^(всього|разом|підсумок)$/i.test(name))continue;
