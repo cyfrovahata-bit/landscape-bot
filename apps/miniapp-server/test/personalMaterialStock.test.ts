@@ -10,11 +10,12 @@ test("personal warehouses isolate foremen, issue and writeoff debit own stock, r
  const {createMaterialsRouter}=await import("../src/routes/materials.js");
  const {createMaterialStockRouter}=await import("../src/routes/materialStock.js");
  const pg=new PGlite(),db=drizzle(pg,{schema});
- await pg.exec("CREATE TABLE users(tg_id bigint PRIMARY KEY,username text,pib text NOT NULL,role text NOT NULL,active boolean NOT NULL,comment text); CREATE TABLE materials(id text PRIMARY KEY,name text NOT NULL,unit text NOT NULL,active boolean NOT NULL,category text,comment text);");
+ await pg.exec("CREATE TABLE users(tg_id bigint PRIMARY KEY,username text,pib text NOT NULL,role text NOT NULL,active boolean NOT NULL,comment text); CREATE TABLE objects(id text PRIMARY KEY,name text NOT NULL,address text,active boolean NOT NULL DEFAULT true); CREATE TABLE materials(id text PRIMARY KEY,name text NOT NULL,unit text NOT NULL,active boolean NOT NULL,category text,comment text);");
  const original=await readFile("packages/core/drizzle/0000_productive_daimon_hellstrom.sql","utf8");
  await pg.exec(original.match(/CREATE TABLE "material_moves" \([\s\S]*?\n\);/)![0]);
  await pg.exec(await readFile("packages/core/drizzle/0027_material_requests.sql","utf8"));await pg.exec(await readFile("packages/core/drizzle/0028_material_stock_import.sql","utf8"));
  await db.insert(schema.users).values([{tgId:1n,pib:"Байса Едуард Ілліч",role:"Бригадир"},{tgId:2n,pib:"Левченко Альбіна Сергіївна",role:"Бригадир"},{tgId:3n,pib:"Адмін",role:"Адміністратор"}].map(u=>({...u,active:true})));
+ await db.insert(schema.objects).values({id:"obj",name:"Рікка",active:true});
  await db.insert(schema.materials).values([{id:"A",name:"Мульча",unit:"кг",active:true},{id:"B",name:"Інший матеріал",unit:"шт",active:true}]);
  const own="Склад Байса Едуард Ілліч",other="Склад Левченко Альбіна Сергіївна",main="Основний склад";
  await db.insert(schema.materialStock).values([{warehouse:own,materialId:"A",quantityMilli:10000n},{warehouse:other,materialId:"B",quantityMilli:9000n},{warehouse:main,materialId:"A",quantityMilli:20000n}]);
@@ -32,6 +33,10 @@ test("personal warehouses isolate foremen, issue and writeoff debit own stock, r
   const list=(uid:number)=>fetch(url+"/moves/writeoffs",{headers:{"x-user":String(uid)}});
   const records=await (await list(1)).json() as any[];assert.equal(records.length,2);assert.equal(records.find(r=>r.purpose==="Поломка").hasPhoto,false);const pic=records.find(r=>r.hasPhoto);assert.equal(pic.purpose,"Втрата");assert.equal((await (await list(2)).json() as any[]).length,0);assert.equal((await (await list(3)).json() as any[]).length,2);
   const photo=(uid:number)=>fetch(url+"/moves/writeoffs/"+pic.moveId+"/photo",{headers:{"x-user":String(uid)}});assert.equal((await photo(2)).status,404);assert.equal((await (await photo(3)).json()).photo,"data:image/jpeg;base64,"+jpg.toString("base64"));
+  const issues=(uid:number,from="2026-12-01",to="2026-12-31")=>fetch(url+"/moves/issues?from="+from+"&to="+to,{headers:{"x-user":String(uid)}});
+  const ownIssues=await (await issues(1)).json() as any;assert.equal(ownIssues.isAdmin,false);assert.equal(ownIssues.rows.length,1);assert.equal(ownIssues.rows[0].objectName,"Рікка");assert.equal(ownIssues.rows[0].qty,2);
+  assert.equal((await (await issues(2)).json()).rows.length,0);const allIssues=await (await issues(3)).json();assert.equal(allIssues.isAdmin,true);assert.equal(allIssues.rows.length,1);assert.equal(allIssues.rows[0].foremanName,"Байса Едуард Ілліч");
+  assert.equal((await (await issues(3,"2026-12-15","2026-12-31")).json()).rows.length,0);assert.equal((await issues(3,"2026-12-31","2026-12-01")).status,400);
   const stock=await db.select().from(schema.materialStock);assert.equal(stock.find(r=>r.warehouse===own)?.quantityMilli,3000n);assert.equal(stock.find(r=>r.warehouse===main)?.quantityMilli,23000n);assert.equal(stock.find(r=>r.warehouse===other)?.quantityMilli,9000n);assert.equal((await db.select().from(schema.materialMoves)).length,4);
  }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));await pg.close();}
 });

@@ -1,6 +1,6 @@
 import {asyncRouter} from "../asyncRouter.js";
 import {db as productionDb,schema,writeMaterialMoves,withLock} from "@landscape/core";
-import {and,eq,inArray,desc,sql} from "drizzle-orm";
+import {and,eq,inArray,desc,sql,gte,lte} from "drizzle-orm";
 import {personalWarehouse,changeMaterialStock,mainWarehouse} from "../lib/personalMaterialStock.js";
 import multer from "multer";
 import {normRole} from "../authMiddleware.js";
@@ -69,6 +69,16 @@ export function createMaterialsRouter(db:typeof productionDb,lock:typeof withLoc
   const m=schema.materialMoves,all=await canManage(req.user!.tgId);
   const [row]=await db.select({photo:m.photos}).from(m).where(and(eq(m.moveId,req.params.id),eq(m.moveType,"WRITEOFF"),all?undefined:eq(m.foremanTgId,BigInt(req.user!.tgId))));
   if(!row?.photo){res.sendStatus(404);return;}res.json({photo:row.photo});
+ });
+ // A read-only operation journal; stock calculations and existing requests are untouched.
+ router.get("/issues",async(req,res)=>{
+  const from=String(req.query.from??""),to=String(req.query.to??"");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to){res.status(400).json({error:"Оберіть коректний період"});return;}
+  const actor=BigInt(req.user!.tgId),[user]=await db.select().from(schema.users).where(eq(schema.users.tgId,actor));
+  const isAdmin=!!user?.active&&normRole(user.role)==="ADMIN";
+  const m=schema.materialMoves;
+  const rows=await db.select({moveId:m.moveId,date:m.date,time:m.time,foremanTgId:m.foremanTgId,foremanName:schema.users.pib,objectId:m.objectId,objectName:schema.objects.name,materialName:m.materialName,qty:m.qty,unit:m.unit}).from(m).leftJoin(schema.users,eq(m.foremanTgId,schema.users.tgId)).leftJoin(schema.objects,eq(m.objectId,schema.objects.id)).where(and(eq(m.moveType,"ISSUE"),gte(m.date,from),lte(m.date,to),isAdmin?undefined:eq(m.foremanTgId,actor))).orderBy(desc(m.date),desc(m.time),desc(m.moveId));
+  res.json({isAdmin,rows:rows.map(r=>({...r,foremanTgId:String(r.foremanTgId)}))});
  });
  router.get("/today",async(req,res)=>{
   const date=String(req.query.date||"");if(!date){res.status(400).json({error:"date query param is required"});return;}
