@@ -6,6 +6,8 @@ import { todayISO } from "../lib/date";
 import { haptic, useTelegramBackButton } from "../lib/telegram";
 import { BackRow } from "../components/BackRow";
 import {MaterialStock} from "./MaterialStock";
+import {PhotoButton} from "../components/PhotoButton";
+import {MaterialWriteoffs} from "./MaterialWriteoffs";
 import { MainButton } from "../components/MainButton";
 
 type MoveType = "ISSUE" | "RETURN" | "WRITEOFF" | "ADJUST";
@@ -21,6 +23,11 @@ type Stage = "type" | "object" | "materials" | "review";
 
 export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void; onSaved: () => void; onRequests: (mode:"create"|"list")=>void }) {
   const [stockAccess,setStockAccess]=useState({admin:false,allowed:false});
+  const [writeoffHistory,setWriteoffHistory]=useState(false);
+  const [reason,setReason]=useState("");
+  const [photo,setPhoto]=useState<Blob|null>(null);
+  const [photoPreview,setPhotoPreview]=useState("");
+  const [photoBusy,setPhotoBusy]=useState(false);
   const [stockMode,setStockMode]=useState<"stock"|"import"|null>(null);
   const [isWarehouse,setIsWarehouse]=useState<boolean|null>(null);
   const [ownStock,setOwnStock]=useState<{materialId:string;quantity:number;own:boolean}[]>([]);
@@ -54,6 +61,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   }
 
   function goBack() {
+    if(writeoffHistory){setWriteoffHistory(false);return;}
     if(stockMode){setStockMode(null);return;}
     if (!history.length) {
       onBack();
@@ -68,11 +76,11 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   useTelegramBackButton(goBack);
 
   function pickMoveType(mt: MoveType) {
-    if(mt!==moveType){setItems([]);setObjectId("");operationId.current=null;}
+    if(mt!==moveType){setItems([]);setObjectId("");operationId.current=null;setReason("");setPhoto(null);setPhotoPreview("");}
     setMoveType(mt);
     setError(null);
     haptic("selection");
-    goTo(mt==="RETURN"?"materials":"object");
+    goTo(mt==="RETURN"||mt==="WRITEOFF"?"materials":"object");
   }
 
   function pickObject(o: WorkObject) {
@@ -100,12 +108,27 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
     setItems((prev) => prev.filter((it) => it.materialId !== materialId));
   }
 
+  async function pickPhoto(file:File){
+    setPhotoBusy(true);setError(null);
+    const url=URL.createObjectURL(file);
+    try{
+      const image=new Image();image.src=url;await image.decode();
+      const canvas=document.createElement("canvas"),scale=Math.min(1,1280/Math.max(image.naturalWidth,image.naturalHeight));canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      const ctx=canvas.getContext("2d");if(!ctx)throw Error("Не вдалося підготувати фото");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      const blob=await new Promise<Blob|null>(r=>canvas.toBlob(r,"image/jpeg",0.78));if(!blob||blob.size>1024*1024)throw Error("Фото завелике. Оберіть менше фото");
+      setPhoto(blob);setPhotoPreview(canvas.toDataURL("image/jpeg",0.5));
+    }catch(e){setError("Не вдалося відкрити фото. Оберіть інше зображення.");}finally{URL.revokeObjectURL(url);setPhotoBusy(false);}
+  }
+
   async function save() {
+    if(saving||photoBusy||moveType==="WRITEOFF"&&!reason.trim())return;
     setSaving(true);
     setError(null);
     try {
       operationId.current??=crypto.randomUUID();
-      await api.post("/api/materials", { date: todayISO(), objectId, moveType, items,requestId:operationId.current });
+      const payload={date:todayISO(),objectId,moveType,items,requestId:operationId.current,...(moveType==="WRITEOFF"?{purpose:reason.trim()}:{})};
+      if(moveType==="WRITEOFF"&&photo)await api.upload("/api/materials",photo,"photo",{payload:JSON.stringify(payload)});
+      else await api.post("/api/materials",payload);
       onSaved();
     } catch (e) {
       setError((e as Error).message);
@@ -118,6 +141,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   const objectName = objects.find((o) => o.id === objectId)?.name ?? "";
   const moveTypeInfo = MOVE_TYPES.find((mt) => mt.value === moveType);
 
+  if(writeoffHistory)return <MaterialWriteoffs onBack={()=>setWriteoffHistory(false)}/>;
   if(stockMode)return <MaterialStock mode={stockMode} admin={stockAccess.admin} onBack={()=>setStockMode(null)}/>;
   return (
     <div className="design-controls">
@@ -137,6 +161,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
             <button className="cell" onClick={()=>onRequests("list")}><span className="setup-icon accent-orange">{iconText("📋")}</span><span className="cell-title">Мої заявки</span><span className="cell-sub">›</span></button>
           </div>
           <div className="list"><button className="cell" onClick={()=>setStockMode("stock")}><span className="setup-icon accent-green">{iconText("📦")}</span><span className="cell-title">Залишки матеріалів</span><span className="cell-sub">›</span></button>{stockAccess.allowed&&<button className="cell" onClick={()=>setStockMode("import")}><span className="setup-icon accent-green">{iconText("📄")}</span><span className="cell-title">Імпорт з Excel</span><span className="cell-sub">›</span></button>}</div>
+          <div className="list"><button className="cell" onClick={()=>setWriteoffHistory(true)}><span className="setup-icon accent-orange">{iconText("📋")}</span><span className="cell-title">Історія списань</span><span className="cell-sub">›</span></button></div>
           <div className="step-badge">{iconText("📦")} ТИП ОПЕРАЦІЇ</div>
           <div className="section-title">Що робимо?</div>
           <div className="list">
@@ -250,7 +275,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
               </span>
               <span className="cell-sub">{iconText("✏️")}</span>
             </button>
-            {moveType==="RETURN"?<div className="cell"><span className="cell-title">Повернення на основний склад</span></div>:<button className="cell" onClick={() => goTo("object")}>
+            {moveType==="RETURN"||moveType==="WRITEOFF"?<div className="cell"><span className="cell-title">{moveType==="RETURN"?"Повернення на основний склад":"Списання з власного складу"}</span></div>:<button className="cell" onClick={() => goTo("object")}>
               <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span className="setup-icon accent-orange">{iconText("🏗")}</span>
                 <span className="cell-title">{objectName}</span>
@@ -276,10 +301,11 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
             ))}
           </div>
 
+          {moveType==="WRITEOFF"&&<><div className="field"><label htmlFor="writeoff-reason">Причина списання *</label><textarea id="writeoff-reason" value={reason} maxLength={1000} disabled={saving} placeholder="Наприклад, поломка або втрата" onChange={e=>setReason(e.target.value)}/></div><div className="field"><label>Фото (необов’язково)</label><PhotoButton text={photoBusy?"Підготовка фото…":"📷 Додати фото"} capture={false} disabled={saving||photoBusy} onPick={pickPhoto}/>{photoPreview&&<><img src={photoPreview} alt="Фото для списання" style={{maxWidth:"100%",maxHeight:200,objectFit:"contain",borderRadius:10}}/><button className="chip" disabled={saving} onClick={()=>{setPhoto(null);setPhotoPreview("");}}>Прибрати фото</button></>}</div></>}
           <MainButton
             text={saving ? "Збереження…" : "💾 Зберегти"}
             onClick={save}
-            disabled={(!objectId && moveType!=="RETURN") || !moveType || !items.length || items.some((it) => it.qty <= 0) || saving}
+            disabled={(!objectId && moveType!=="RETURN" && moveType!=="WRITEOFF") || !moveType || !items.length || items.some((it) => it.qty <= 0) || saving || photoBusy || (moveType==="WRITEOFF"&&!reason.trim())}
           />
         </>
       )}
