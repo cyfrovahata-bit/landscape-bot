@@ -165,7 +165,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
           <div className="step-badge">{iconText("📦")} ТИП ОПЕРАЦІЇ</div>
           <div className="section-title">Що робимо?</div>
           <div className="list">
-            {MOVE_TYPES.map((mt) => (
+            {MOVE_TYPES.filter(mt => mt.value !== "ADJUST").map((mt) => (
               <button key={mt.value} className="cell" onClick={() => pickMoveType(mt.value)}>
                 <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <span className="setup-icon accent-orange">{iconText(mt.icon)}</span>
