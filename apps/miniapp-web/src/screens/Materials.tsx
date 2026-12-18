@@ -9,6 +9,7 @@ import {MaterialStock} from "./MaterialStock";
 import {PhotoButton} from "../components/PhotoButton";
 import {MaterialIssues} from "./MaterialIssues";
 import {MaterialWriteoffs} from "./MaterialWriteoffs";
+import {parseMaterialQuantity,materialQuantityAllowed,stepMaterialQuantity} from "../lib/materialQuantity";
 import { MainButton } from "../components/MainButton";
 
 type MoveType = "ISSUE" | "RETURN" | "WRITEOFF" | "ADJUST";
@@ -19,7 +20,7 @@ const MOVE_TYPES: { value: MoveType; label: string; icon: string }[] = [
   { value: "ADJUST", label: "Коригування", icon: "🛠" },
 ];
 
-type Item = { materialId: string; materialName: string; unit: string; qty: number };
+type Item = { materialId: string; materialName: string; unit: string; qty: string };
 type Stage = "type" | "object" | "materials" | "review";
 
 export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void; onSaved: () => void; onRequests: (mode:"create"|"list")=>void }) {
@@ -98,13 +99,17 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
     if (exists) {
       setItems((prev) => prev.filter((it) => it.materialId !== m.id));
     } else {
-      setItems((prev) => [...prev, { materialId: m.id, materialName: m.name, unit: m.unit, qty: 1 }]);
+      setItems((prev) => [...prev, { materialId: m.id, materialName: m.name, unit: m.unit, qty: String(Math.min(1,available(m.id))) }]);
     }
     haptic("selection");
   }
 
-  function setQty(materialId: string, qty: number) {
-    setItems((prev) => prev.map((it) => (it.materialId === materialId ? { ...it, qty: Math.max(0, qty) } : it)));
+  function available(materialId:string){
+    return moveType==="ADJUST"?1e9:Math.max(0,ownStock.find(i=>i.materialId===materialId)?.quantity??0);
+  }
+  const quantitiesValid=items.length>0&&items.every(it=>materialQuantityAllowed(it.qty,available(it.materialId)));
+  function setQty(materialId: string, qty: string) {
+    setItems((prev) => prev.map((it) => (it.materialId === materialId ? { ...it, qty } : it)));
   }
 
   function removeItem(materialId: string) {
@@ -124,12 +129,12 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
   }
 
   async function save() {
-    if(saving||photoBusy||moveType==="WRITEOFF"&&!reason.trim())return;
+    if(!quantitiesValid||saving||photoBusy||moveType==="WRITEOFF"&&!reason.trim())return;
     setSaving(true);
     setError(null);
     try {
       operationId.current??=crypto.randomUUID();
-      const payload={date:todayISO(),objectId,moveType,items,requestId:operationId.current,...(moveType==="WRITEOFF"?{purpose:reason.trim()}:{})};
+      const payload={date:todayISO(),objectId,moveType,items:items.map(it=>({...it,qty:parseMaterialQuantity(it.qty)})),requestId:operationId.current,...(moveType==="WRITEOFF"?{purpose:reason.trim()}:{})};
       if(moveType==="WRITEOFF"&&photo)await api.upload("/api/materials",photo,"photo",{payload:JSON.stringify(payload)});
       else await api.post("/api/materials",payload);
       onSaved();
@@ -140,7 +145,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
     }
   }
 
-  const operationMaterials=moveType==="ADJUST"?materials:materials.filter(m=>ownStock.some(i=>i.materialId===m.id&&i.quantity!==0));
+  const operationMaterials=moveType==="ADJUST"?materials:materials.filter(m=>ownStock.some(i=>i.materialId===m.id&&i.quantity>0));
   const objectName = objects.find((o) => o.id === objectId)?.name ?? "";
   const moveTypeInfo = MOVE_TYPES.find((mt) => mt.value === moveType);
 
@@ -245,13 +250,14 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
                       style={{ marginTop: 8 }}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <button onClick={() => (item.qty <= 1 ? removeItem(m.id) : setQty(m.id, item.qty - 1))}>−</button>
-                      <input value={item.qty} onChange={(e) => setQty(m.id, Number(e.target.value) || 0)} />
-                      <button onClick={() => setQty(m.id, item.qty + 1)}>+</button>
+                      <button onClick={() => ((parseMaterialQuantity(item.qty)??0) <= 1 ? removeItem(m.id) : setQty(m.id,stepMaterialQuantity(item.qty,-1,available(m.id))))}>−</button>
+                      <input type="text" inputMode="decimal" aria-label={"Кількість, "+m.unit} value={item.qty} onChange={(e) => setQty(m.id,e.target.value)} />
+                      <button disabled={(parseMaterialQuantity(item.qty)??0)>=available(m.id)} onClick={() => setQty(m.id,stepMaterialQuantity(item.qty,1,available(m.id)))}>+</button>
                       <span className="hint" style={{ marginLeft: 4 }}>{m.unit}</span>
                       <button aria-label="Видалити матеріал" onClick={() => removeItem(m.id)}>{iconText("🗑")}</button>
                     </div>
                   )}
+                  {item&&!materialQuantityAllowed(item.qty,available(m.id))&&<div className="hint" role="alert">Вкажіть допустиму кількість до {available(m.id)} {m.unit} (до 3 знаків після коми).</div>}
                 </div>
               );
             })}
@@ -262,7 +268,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
               setHistory((h) => [...h, "materials"]);
               setStage("review");
             }}
-            disabled={!items.length}
+            disabled={!quantitiesValid}
           />
         </>
       )}
@@ -309,7 +315,7 @@ export function Materials({ onBack, onSaved, onRequests }: { onBack: () => void;
           <MainButton
             text={saving ? "Збереження…" : "💾 Зберегти"}
             onClick={save}
-            disabled={(!objectId && moveType!=="RETURN" && moveType!=="WRITEOFF") || !moveType || !items.length || items.some((it) => it.qty <= 0) || saving || photoBusy || (moveType==="WRITEOFF"&&!reason.trim())}
+            disabled={(!objectId && moveType!=="RETURN" && moveType!=="WRITEOFF") || !moveType || !quantitiesValid || saving || photoBusy || (moveType==="WRITEOFF"&&!reason.trim())}
           />
         </>
       )}
