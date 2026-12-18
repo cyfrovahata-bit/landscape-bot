@@ -48,7 +48,10 @@ test("personal warehouses isolate foremen, issue and writeoff debit own stock, r
   assert.equal((await db.select().from(schema.materialStock)).find(r=>r.warehouse===own)?.quantityMilli,-2000n);
   assert.equal((await db.select().from(schema.materialMoves)).length,4);assert.equal(alerts.length,4);
   await db.update(schema.materialStock).set({quantityMilli:3000n}).where(and(eq(schema.materialStock.warehouse,own),eq(schema.materialStock.materialId,"A")));
-  assert.equal((await send(id(22),"ISSUE",3)).status,200);
+  assert.equal((await send(id(24),"ISSUE",0.4)).status,200);
+  assert.equal((await db.select().from(schema.materialStock)).find(r=>r.warehouse===own)?.quantityMilli,2600n);
+  assert.equal((await send(id(25),"ISSUE",2.601)).status,409);
+  assert.equal((await send(id(22),"ISSUE",2.6)).status,200);
   assert.equal((await db.select().from(schema.materialStock)).find(r=>r.warehouse===own)?.quantityMilli,0n);
   assert.equal((await send(id(23),"ISSUE",0.001)).status,409);
  }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));await pg.close();}
