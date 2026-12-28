@@ -27,7 +27,79 @@ type PendingObject = {
   // очима, перш ніж затвердити суму.
   photoUrls?: string[];
 };
+type HourGroup = {
+  tripSeq: number;
+  objectId: string;
+  objectName: string;
+  rows: { employeeId: string; employeeName?: string; hours: number | null }[];
+};
+type HourChange = { tripSeq: number; objectId: string; employeeId: string; hours: number };
+
+function HoursEditor({ groups, employees, busy, onCancel, onReload, onSave }: {
+  groups: HourGroup[];
+  employees: Map<string, Employee>;
+  busy: boolean;
+  onCancel: () => void;
+  onReload: () => void;
+  onSave: (changes: HourChange[]) => Promise<void>;
+}) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const changes: HourChange[] = [];
+  let invalid = false;
+  const fields = groups.map(({ tripSeq, objectId, objectName, rows }) => (
+    <div className="approval-object" key={JSON.stringify([tripSeq, objectId])}>
+      <div className="approval-sub">Поїздка №{tripSeq + 1} · {objectName}</div>
+      {rows.map(({ employeeId, employeeName, hours }) => {
+        const id = JSON.stringify([tripSeq, objectId, employeeId]);
+        const raw = values[id] ?? (hours == null ? "" : String(hours).replace(".", ","));
+        const value = Number(raw.replace(",", "."));
+        const empty = raw === "" && hours == null;
+        const bad = !empty && (!/^\d{1,2}([.,]\d{1,2})?$/.test(raw) || value > 24);
+        const changed = !empty && !bad && value !== hours;
+        if (bad) invalid = true;
+        if (changed) changes.push({ tripSeq, objectId, employeeId, hours: value });
+        return (
+          <label key={id} className="approval-row-main" style={{ display: "flex", gap: 8, alignItems: "center", padding: "5px 0" }}>
+            <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+              {employees.get(employeeId)?.name || employeeName || employeeId}
+              {changed && <small style={{ display: "block" }}>Було {hours == null ? "без годин" : fmtHours(hours)}</small>}
+            </span>
+            <input inputMode="decimal" placeholder="—" value={raw} disabled={busy} aria-invalid={bad}
+              style={{ width: 80, padding: "9px 6px", borderRadius: 10, textAlign: "center", fontSize: 16,
+                background: "transparent", color: "inherit", border: bad ? "1px solid #d94545" : "1px solid #89988e" }}
+              onChange={e => {
+                const text = e.target.value;
+                setValues(prev => ({ ...prev, [id]: text }));
+                setError("");
+              }} />
+            <span>год</span>
+          </label>
+        );
+      })}
+    </div>
+  ));
+  return (
+    <div>
+      <strong>Години працівників</strong>
+      <div className="hint">2,5 год = 2 год 30 хв. Щоб обнулити години, введіть 0.</div>
+      {fields}
+      {invalid && <div role="alert">Вкажіть від 0 до 24 годин, до двох знаків після коми.</div>}
+      {error && <div role="alert">{error} <button className="chip" disabled={busy} onClick={onReload}>Оновити звіт</button></div>}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+        <button className="chip" disabled={busy} onClick={onCancel}>Скасувати</button>
+        <button className="chip selected" disabled={busy || invalid || !changes.length}
+          onClick={async () => {
+            try { await onSave(changes); }
+            catch (e) { setError((e as Error).message); }
+          }}>{busy ? "Збереження…" : "Зберегти години"}</button>
+      </div>
+    </div>
+  );
+}
+
 type PendingItem = {
+  hourGroups?: HourGroup[];
   deductions: DeductionItem[];
   deductionsRevision: number;
   reportRevision: string;
@@ -90,6 +162,7 @@ export function Approval({
   const [returningKey, setReturningKey] = useState<string | null>(null);
   const [reasonCode, setReasonCode] = useState<string>("OTHER");
   const [note, setNote] = useState("");
+  const [editingHours, setEditingHours] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const [hourlyForms, setHourlyForms] = useState<Record<string, HourlyForm | undefined>>({});
@@ -99,7 +172,7 @@ export function Approval({
 
   // Otherwise Telegram's native back gesture/button exits the whole mini app
   // instead of stepping back to the menu, same as the in-app "‹ Назад" row.
-  useTelegramBackButton(onBack);
+  useTelegramBackButton(editingHours ? () => { if (!busyKey) setEditingHours(null); } : onBack);
 
   function load() {
     setLoading(true);
@@ -244,13 +317,14 @@ export function Approval({
 
   return (
     <div className="design-controls">
-      <BackRow onBack={onBack} />
+      <BackRow onBack={editingHours ? () => { if (!busyKey) setEditingHours(null); } : onBack} />
       <div className="header">
         <h1>{iconText("✅")} Затвердження</h1>
         <div className="hint">Звіти, що очікують рішення</div>
       </div>
 
       {error && <div className="empty-state">{iconText("⚠️")} {error}</div>}
+      {error && !loading && <button className="chip" onClick={() => load()}>Оновити список</button>}
       {loading && !data && <div className="empty-state">Завантаження…</div>}
       {data && !data.items.length && <div className="empty-state">{iconText("🎉")} Немає звітів на підтвердження</div>}
 
@@ -266,7 +340,7 @@ export function Approval({
             const busy = busyKey === key;
             return (
               <div key={key} className={`approval-card ${expanded ? "open" : ""}`}>
-                <button className="cell" onClick={() => setExpandedKey(expanded ? null : key)}>
+                <button className="cell" disabled={!!editingHours || !!busyKey} onClick={() => setExpandedKey(expanded ? null : key)}>
                   <span className="cell-title">
                     {expanded ? "▾" : "▸"} {it.foremanName}
                   </span>
@@ -275,7 +349,31 @@ export function Approval({
                   </span>
                 </button>
 
-                {expanded && (
+                {expanded && editingHours === key && (
+                  <div style={{ padding: "0 16px 16px" }}>
+                    <HoursEditor key={it.reportRevision} groups={it.hourGroups ?? []} employees={employeeById}
+                      busy={busy} onCancel={() => setEditingHours(null)}
+                      onReload={() => { setEditingHours(null); setData(null); void load(); }}
+                      onSave={async changes => {
+                        setBusyKey(key);
+                        try {
+                          await api.post("/api/road-timesheet/pending/hours", {
+                            date: it.date, foremanTgId: it.foremanTgId, changes,
+                            reportRevision: it.reportRevision, deductionsRevision: it.deductionsRevision,
+                          });
+                          setEditingHours(null);
+                          setData(null);
+                          setHourlyForms(prev => {
+                            const form = prev[key];
+                            return form ? { ...prev, [key]: { rates: form.rates } } : prev;
+                          });
+                          haptic("success");
+                          await load();
+                        } finally { setBusyKey(null); }
+                      }} />
+                  </div>
+                )}
+                {expanded && !editingHours && (
                   <div style={{ padding: "0 16px 16px" }}>
                     {/* Three unlabelled figures used to sit here, and the big
                         one read as travel money. It is the opposite: the fund
@@ -326,6 +424,14 @@ export function Approval({
                     <div className="hint" style={{ fontWeight: 600, marginBottom: 4 }}>
                       {iconText("📍")} Обʼєкти та нарахування
                     </div>
+                    {isAdmin && it.hourGroups?.some(g => g.rows.length > 0) && (
+                      <div style={{ marginBottom: 10 }}>
+                        <button className="chip" disabled={busy || dirtyDeductions[key] || returningKey === key}
+                          onClick={() => setEditingHours(key)}>{iconText("✏️")} Змінити години</button>
+                        {dirtyDeductions[key] && <div className="hint">Спочатку збережіть відрахування.</div>}
+                        {hourlyForm && !applied && <div className="hint">Застосуйте ставки, щоб перевірити погодинну оплату.</div>}
+                      </div>
+                    )}
                     {it.objects.map((o) => {
                       const pack = salaryPacks.find((p) => p.objectId === o.objectId);
                       return (

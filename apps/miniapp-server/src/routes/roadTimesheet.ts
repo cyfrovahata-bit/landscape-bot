@@ -1,3 +1,4 @@
+import { correctHours, editableHours } from "../lib/approvalHours.js";
 import { buildHourlyPacks, mergeSalaryPacks, readHourlyRates, type HourlyApproval, type HourlyRates } from "@landscape/core";
 import {buildApprovalReport,money} from "../lib/approvalReport.js";
 import { createReportDeductionsRouter } from "./reportDeductions.js";
@@ -1954,6 +1955,7 @@ roadTimesheetRouter.get("/pending", async (req, res) => {
         foremanTgId,
         foremanName: nameByTgId.get(String(foremanTgId)) ?? String(foremanTgId),
         submittedAt: r.ts.toISOString(),
+        hourGroups: trips.every(t => t.status === "АКТИВНА") ? editableHours(trips) : [],
         deductions: editableDeductions, deductionsRevision: deductionDoc.revision, reportRevision: reportRevision(trips),
         deductionError: deductionError ?? (editableGroups.some(g=>g.items.length && g.sourceRevision!==reportRevision(trips)) ? "Звіт змінився. Перевірте й повторно збережіть відрахування." : undefined),
         deductionTotal: combined.deductions.total,
@@ -2194,6 +2196,68 @@ roadTimesheetRouter.use('/pending/deductions',createReportDeductionsRouter({
   gross:async(trips,owner)=>{const totals=await computeApprovedDayTotals(trips,owner);return {salaryPacks:totals.combined.salaryPacks,employeeIds:totals.unionEmployeeIds};},
 }));
 
+roadTimesheetRouter.post("/pending/hours", async (req, res) => {
+  if (blockNonAdmin(req, res)) return;
+  const { date, foremanTgId, changes } = req.body;
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isSafeInteger(foremanTgId) || foremanTgId <= 0) {
+    res.status(400).json({ error: "Некоректні дані звіту." });
+    return;
+  }
+  await withLock(`reserve:${date}`, async tx => {
+    const all = await fetchAllTrips(date, foremanTgId, tx);
+    const pending = all.filter(t => t.status !== "ЗАТВЕРДЖЕНО");
+    const doc = await readReportDeductions(date, foremanTgId, tx);
+    if (!pending.length || pending.some(t => t.status !== "АКТИВНА") ||
+        reportRevision(pending) !== req.body.reportRevision || doc.revision !== req.body.deductionsRevision) {
+      throw new ReservationConflictError("Звіт змінився. Оновіть список і перевірте години.");
+    }
+    const roster = await tx.select().from(schema.employees)
+      .where(inArray(schema.employees.id, pending.flatMap(t => t.employeeIds)));
+    const names = new Map<string, string>(roster.map(e => [e.id, e.name]));
+    let result;
+    try {
+      result = correctHours(all, date, changes, names);
+    } catch (error) {
+      throw new ReservationConflictError((error as Error).message);
+    }
+    const { after, audit } = result;
+    const changed = new Set(audit.map(a => a.tripSeq));
+    const open = await tx.select().from(schema.tripDrafts).where(and(
+      eq(schema.tripDrafts.foremanTgId, BigInt(foremanTgId)), eq(schema.tripDrafts.state, "open")));
+    for (const draft of open) {
+      const data = JSON.parse(draft.payload);
+      if (data.date === date && changed.has(data.editingTripSeq))
+        throw new ReservationConflictError("Бригадир редагує цю поїздку. Дочекайтеся повторної здачі.");
+    }
+    for (const leg of after.filter(t => changed.has(t.tripSeq))) {
+      const [row] = await tx.select().from(schema.events).where(eq(schema.events.eventId, leg.eventId)).for("update");
+      if (!row || row.status !== "АКТИВНА") throw new ReservationConflictError("Звіт уже закрито.");
+      const pay = await computePayroll({
+        ...leg, foremanTgId, odoStart: leg.odoStart ?? 0, odoEnd: leg.odoEnd ?? 0,
+        excludedKm: sumErrandKm(leg.errands),
+      });
+      const payload = { ...JSON.parse(row.payload ?? "{}"), objects: leg.objects, salaryPacks: pay.salaryPacks };
+      await tx.update(schema.events).set({ payload: JSON.stringify(payload) }).where(eq(schema.events.eventId, leg.eventId));
+    }
+    // Only touch corrected timesheet keys. Include earlier approved legs in the daily sum.
+    const { combined } = await computeApprovedDayTotals(after, foremanTgId, undefined, tx);
+    for (const { objectId, hoursByEmployee } of combined.perObjectHours) {
+      const rows = [...hoursByEmployee].filter(([id]) =>
+        audit.some(a => a.objectId === objectId && a.employeeId === id)
+      ).map(([employeeId, v]) => ({
+        date, objectId, employeeId, employeeName: v.name, hours: Math.round(v.ms / 36000) / 100, source: "ROAD" as const,
+      }));
+      if (rows.length) await writeTimesheetRows(rows, tx);
+    }
+    await writeEvent({
+      eventId: `RTSH_${randomUUID()}`, type: "RTS_HOURS_HISTORY", status: "АКТИВНА", date, foremanTgId,
+      payload: JSON.stringify({ actor: req.user!.tgId, revision: req.body.reportRevision, changes: audit }),
+    }, tx);
+  });
+  res.json({ ok: true });
+});
+
 /** POST /api/road-timesheet/pending/approve — admin-only. { date, foremanTgId } */
 roadTimesheetRouter.post("/pending/hourly-preview", async (req, res) => {
   if (blockNonAdmin(req, res)) return;
@@ -2261,7 +2325,7 @@ roadTimesheetRouter.post("/pending/approve", async (req, res) => {
       throw new ReservationConflictError('Звіт або відрахування змінилися. Оновіть список і перевірте суми.');
     }
     if (groups.some(g => g.items.length && g.sourceRevision !== reportRevision(pendingTrips))) {
-      throw new ReservationConflictError('Бригадир змінив звіт після відрахувань. Перевірте й повторно збережіть відрахування.');
+      throw new ReservationConflictError('Звіт змінився після відрахувань. Перевірте й повторно збережіть відрахування.');
     }
     let hourly: { eventId: string; approval: HourlyApproval } | undefined;
     if (hourlyRates) {
@@ -2315,7 +2379,7 @@ roadTimesheetRouter.post("/pending/return", async (req, res) => {
     return;
   }
 
-  const count = await setDayStatus(date, foremanTgId, "ПОВЕРНУТО");
+  const count = await withLock(`reserve:${date}`, tx => setDayStatus(date, foremanTgId, "ПОВЕРНУТО", tx));
   if (!count) {
     res.status(404).json({ error: "No submission found for that date/foreman" });
     return;
