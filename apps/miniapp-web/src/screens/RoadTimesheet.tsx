@@ -394,6 +394,7 @@ export function RoadTimesheet({
   onPlannerExit,
   backdatedEntryEnabled = false,
   isAdmin = false,
+  canEnterHours = isAdmin,
   myPib = "",
 }: {
   onBack: () => void;
@@ -404,6 +405,7 @@ export function RoadTimesheet({
   onPlannerExit?: (savedDate?: string) => void;
   backdatedEntryEnabled?: boolean;
   isAdmin?: boolean;
+  canEnterHours?: boolean;
   /** ПІБ з аркуша КОРИСТУВАЧІ — щоб підписати власний рядок у списках. */
   myPib?: string;
 }) {
@@ -689,7 +691,8 @@ export function RoadTimesheet({
   // someone, they can type the worked hours in directly here. showManualHours
   // opens the per-person list; manualHoursEmployeeId + manualHoursBuffer drive
   // the keypad for the one person being edited.
-  const [showManualHours, setShowManualHours] = useState(false);
+  const [manualHoursOpen, setShowManualHours] = useState(false);
+  const showManualHours = canEnterHours && manualHoursOpen;
   const [manualHoursEmployeeId, setManualHoursEmployeeId] = useState<string | null>(null);
   const [manualHoursBuffer, setManualHoursBuffer] = useState("");
   // "Машина вибула по справам": errands is day-level (one open at a time --
@@ -2047,8 +2050,8 @@ export function RoadTimesheet({
   }
 
   function confirmRetroAssign() {
-    const hours = Number(retroAssignHours);
-    if (!retroAssignEmployeeId || !retroAssignObjectId || !Number.isFinite(hours) || hours <= 0) return;
+    const hours = canEnterHours ? Number(retroAssignHours) : 0;
+    if (!retroAssignEmployeeId || !retroAssignObjectId || (canEnterHours && (!Number.isFinite(hours) || hours <= 0))) return;
     const empId = retroAssignEmployeeId;
     const objId = retroAssignObjectId;
     const now = Date.now();
@@ -3046,6 +3049,7 @@ export function RoadTimesheet({
   // longer physically here, since payroll only cares about the recorded time,
   // not the current location. hours=0 removes their time here entirely.
   function setManualHours(objectId: string, employeeId: string, hours: number) {
+    if (!canEnterHours) return;
     const endMs = Date.now();
     setPlans((prev) =>
       prev.map((p) => (p.objectId !== objectId ? p : { ...p, sessions: withManualHours(p.sessions, employeeId, hours, endMs) })),
@@ -3440,8 +3444,8 @@ export function RoadTimesheet({
       await alertDialog(
         `Ще йде робота:\n${[...new Set(stillWorking)].map((x) => `• ${x}`).join("\n")}\n\n` +
           `Спершу зупиніть її, інакше години зарахуються до цієї хвилини, а все, що людина напрацює далі, зникне.\n\n` +
-          `Відкрийте обʼєкт (список унизу або ✏️ у списку обʼєктів) → прізвище → «🚶 Зняти», ` +
-          `або «🕒 Ввести години вручну», якщо знаєте точний час.`,
+          `Відкрийте обʼєкт (список унизу або ✏️ у списку обʼєктів) → прізвище → «🚶 Зняти»` +
+          (canEnterHours ? `, або «🕒 Ввести години вручну», якщо знаєте точний час.` : "."),
       );
       haptic("error");
       return;
@@ -4554,7 +4558,10 @@ export function RoadTimesheet({
                   </button>
                 ))}
               </div>
-              {retroAssignObjectId && (
+              {retroAssignObjectId && !canEnterHours && (
+                <div className="hint">Години для цієї людини зможе вказати адміністратор під час затвердження.</div>
+              )}
+              {canEnterHours && retroAssignObjectId && (
                 <div className="field">
                   <label>Скільки годин відпрацювала (роботи підтягнуться з обʼєкта автоматично)</label>
                   <input
@@ -4573,7 +4580,7 @@ export function RoadTimesheet({
                 <button
                   className="chip selected"
                   onClick={confirmRetroAssign}
-                  disabled={!retroAssignObjectId || !(Number.isFinite(Number(retroAssignHours)) && Number(retroAssignHours) > 0)}
+                  disabled={!retroAssignObjectId || (canEnterHours && !(Number.isFinite(Number(retroAssignHours)) && Number(retroAssignHours) > 0))}
                 >
                   Додати
                 </button>
@@ -7203,7 +7210,7 @@ export function RoadTimesheet({
                     <li key={x}>{x}</li>
                   ))}
                 </ul>
-                Звіт можна буде відправити, коли зупините їм роботи: обʼєкт → прізвище → «{iconText("🚶")} Зняти» або «{iconText("🕒")} Ввести години вручну».
+                Звіт можна буде відправити, коли зупините їм роботи: обʼєкт → прізвище → «{iconText("🚶")} Зняти»{canEnterHours && <> або «{iconText("🕒")} Ввести години вручну»</>}.
               </div>
             );
           })()}
@@ -7262,7 +7269,7 @@ export function RoadTimesheet({
                       )}
                       {/* The forgotten-timer rescue, now that the work is over
                           and it is clear whose hours never got recorded. */}
-                      {p.sessions.length > 0 && (
+                      {canEnterHours && p.sessions.length > 0 && (
                         <button
                           className="chip"
                           onClick={() => {
@@ -7304,7 +7311,9 @@ export function RoadTimesheet({
                     </li>
                   ))}
                 </ul>
-                Відкрийте «{iconText("🕒")} Години вручну» на тому обʼєкті, де людина працювала.
+                {canEnterHours
+                  ? <>Відкрийте «{iconText("🕒")} Години вручну» на тому обʼєкті, де людина працювала.</>
+                  : "Якщо таймер не врахував роботу, повідомте адміністратору, скільки часу людина працювала на обʼєкті."}
               </div>
             );
           })()}
@@ -7701,7 +7710,7 @@ export function RoadTimesheet({
                         >
                           {iconText("👥")} Змінити людей
                         </button>
-                        <button
+                        {canEnterHours && <button
                           className="chip chip-sm"
                           onClick={() => {
                             setAtObjectId(p.objectId);
@@ -7713,7 +7722,7 @@ export function RoadTimesheet({
                           }}
                         >
                           {iconText("🕒")} Змінити години
-                        </button>
+                        </button>}
                         <button className="chip chip-sm" onClick={() => setRetroReplaceObjectId(p.objectId)}>
                           {iconText("🔁")} Замінити обʼєкт іншим
                         </button>

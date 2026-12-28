@@ -50,7 +50,9 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
+  const foremanManualHoursEnabled = false;
   const isAdmin = !authError && me?.role === "ADMIN";
+  const canEnterHours = isAdmin || foremanManualHoursEnabled;
   useLayoutEffect(() => {
     if (newDesignEnabled) document.documentElement.dataset.design = "new";
     return () => { delete document.documentElement.dataset.design; };
@@ -167,6 +169,7 @@ export default function App() {
       {screen === "materials" && <Materials onBack={goMenu} onSaved={showSavedToast} onRequests={mode=>{setMaterialRequestMode(mode);setScreen("materialRequests");}} />}
       {screen === "roadTimesheet" && (
         <RoadTimesheet
+          canEnterHours={canEnterHours}
           onBack={calendarPlanDate ? () => setScreen("calendar") : goMenu}
           startPlanDate={calendarPlanDate}
           startEditPlan={calendarPlanDate ? calendarEditPlan : null}
@@ -182,7 +185,7 @@ export default function App() {
           myPib={me?.pib ?? ""}
         />
       )}
-      {screen === "roadTimesheetRetro" && <RetroEntry onBack={() => setScreen("roadTimesheet")} onSaved={showSavedToast} />}
+      {screen === "roadTimesheetRetro" && <RetroEntry canEnterHours={canEnterHours} onBack={() => setScreen("roadTimesheet")} onSaved={showSavedToast} />}
       {screen === "stats" && <Stats onBack={goMenu} isAdmin={me?.role === "ADMIN"} />}
       {screen === "adminOverview" && <AdminOverview onBack={goMenu} />}
       {screen === "actionLog" && <ActionLog onBack={goMenu} />}

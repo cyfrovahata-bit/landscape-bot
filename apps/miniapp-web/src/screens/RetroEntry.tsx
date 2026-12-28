@@ -70,7 +70,7 @@ function yesterdayISO(): string {
   return d.toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
 }
 
-export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: () => void }) {
+export function RetroEntry({ onBack, onSaved, canEnterHours = false }: { canEnterHours?: boolean; onBack: () => void; onSaved: () => void }) {
   const [stage, setStage] = useState<Stage>("form");
 
   const [cars, setCars] = useState<Car[]>([]);
@@ -225,6 +225,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
   }
 
   function setHours(objectId: string, employeeId: string, raw: string) {
+    if (!canEnterHours) return;
     updatePlan(objectId, (p) => ({ ...p, hoursByEmployeeId: { ...p.hoursByEmployeeId, [employeeId]: raw } }));
   }
 
@@ -251,8 +252,9 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
     const base = new Date(`${date}T${String(DAY_START_HOUR).padStart(2, "0")}:00:00`).getTime();
     if (!Number.isFinite(base)) return [];
     return plan.employeeIds
-      .map((employeeId) => ({ employeeId, hours: Number(plan.hoursByEmployeeId[employeeId]) }))
-      .filter((x) => Number.isFinite(x.hours) && x.hours > 0)
+      .map((employeeId) => ({ employeeId, hours: canEnterHours ? Number(plan.hoursByEmployeeId[employeeId]) : 0 }))
+      // Keep the selected roster on each object without crediting any worked time.
+      .filter((x) => !canEnterHours || (Number.isFinite(x.hours) && x.hours > 0))
       .map((x) => ({
         employeeId: x.employeeId,
         employeeName: employeeName(x.employeeId),
@@ -322,14 +324,14 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
     // nobody with hours earns money that can't be split (pay is by hours), so
     // most of it silently goes to the company instead of the crew.
     const noHoursObjects = plans.filter(
-      (p) => !buildSessions(p).length && p.works.some((w) => w.volume && w.volume !== "?" && Number(w.volume) > 0),
+      (p) => !buildSessions(p).some(s => s.pickedUpAt !== s.droppedAt) && p.works.some((w) => w.volume && w.volume !== "?" && Number(w.volume) > 0),
     );
     if (noHoursObjects.length) {
       const many = noHoursObjects.length > 1;
       const ok = await confirmDialog(
         `На об'єкт${many ? "ах" : "і"} ${noHoursObjects.map((p) => `«${p.objectName}»`).join(", ")} ` +
           `не введено години нікому — за ${many ? "них" : "нього"} гроші не розподіляться між людьми.\n\n` +
-          `Відправити все одно?`,
+          (canEnterHours ? "Відправити все одно?" : "Години зможе внести адміністратор перед затвердженням. Відправити звіт?"),
       );
       if (!ok) return;
     }
@@ -477,7 +479,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
           </div>
           {!plans.length && !showObjectPicker && (
             <div className="hint" style={{ padding: "0 16px 8px" }}>
-              Додайте обʼєкти — у кожному оберете своїх людей, години, роботи та обсяги.
+              Додайте обʼєкти — у кожному оберете своїх людей, {canEnterHours && "години, "}роботи та обсяги.
             </div>
           )}
           {showObjectPicker && (
@@ -581,7 +583,9 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                   <div className="hint" style={{ padding: "0 16px 8px" }}>Ще нікого не обрано на цей обʼєкт.</div>
                 ) : (
                   <>
-                    <div className="hint" style={{ padding: "0 16px 4px" }}>Скільки годин кожен відпрацював тут</div>
+                    <div className="hint" style={{ padding: "0 16px 4px" }}>
+                      {canEnterHours ? "Скільки годин кожен відпрацював тут" : "Години зможе внести адміністратор під час затвердження."}
+                    </div>
                     <div className="list">
                       {p.employeeIds.map((id) => (
                         <div key={id} className="cell" style={{ cursor: "default" }}>
@@ -589,7 +593,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                             <span className={`avatar-circle ${roleAccent(roleFor(id))}`}>{initials(employeeName(id))}</span>
                             {employeeName(id)}
                           </span>
-                          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          {canEnterHours && <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                             <input
                               className="hours-input"
                               inputMode="decimal"
@@ -598,7 +602,7 @@ export function RetroEntry({ onBack, onSaved }: { onBack: () => void; onSaved: (
                               onChange={(e) => setHours(p.objectId, id, e.target.value)}
                             />
                             <span className="cell-sub">год</span>
-                          </span>
+                          </span>}
                         </div>
                       ))}
                     </div>
